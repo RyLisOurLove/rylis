@@ -6,11 +6,10 @@ import { revalidatePath } from "next/cache";
 import BibleReadingCard from "./BibleReadingCard";
 
 const RECOMMENDATIONS = [
-  { t: "Daily devotional", d: "GMS Devotion / Our Daily Bread / a one-year YouVersion plan." },
-  { t: "Morning worship", d: "Spend 10 minutes in worship before opening your phone." },
-  { t: "Regular family altar", d: "Choose one evening each week and keep it consistent." },
-  { t: "Pray as a couple", d: "Before bed, mention each other by name in a short prayer." },
-  { t: "GMS Yogyakarta sermon", d: "Write down one practical takeaway and revisit it next week." },
+  { t: "Read Scripture", d: "Follow your Bible plan at a pace you can sustain." },
+  { t: "Pause and pray", d: "Bring gratitude, questions, and needs to God honestly." },
+  { t: "Reflect and respond", d: "Write one truth to carry into your day." },
+  { t: "Worship together", d: "Keep a simple weekly rhythm as a family." },
 ];
 
 export default async function SpiritualPage() {
@@ -95,6 +94,7 @@ export default async function SpiritualPage() {
           “Sebab itu bertekunlah … berdoalah setiap waktu” — Efesus 6:18. Track quiet time, family worship,
           and our growth in faith together.
         </p>
+        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-900"><span>📍</span> GMS · Yogyakarta <span className="text-amber-700/70">· Rooted in Scripture, centered on God</span></p>
       </header>
 
       <section className="card space-y-3 border-amber-200 bg-gradient-to-br from-amber-50/70 to-white p-5">
@@ -164,12 +164,12 @@ export default async function SpiritualPage() {
 
         {/* Recommendations */}
         <aside className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">🌿 Suggested practices</h2>
-          <ul className="space-y-3 text-sm">
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">🌿 A simple rhythm</h2>
+          <ul className="space-y-2">
             {RECOMMENDATIONS.map((r) => (
-              <li key={r.t}>
-                <p className="font-medium text-slate-800">{r.t}</p>
-                <p className="text-slate-600">{r.d}</p>
+              <li key={r.t} className="rounded-xl bg-amber-50/70 p-3">
+                <p className="text-sm font-medium text-slate-800">{r.t}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{r.d}</p>
               </li>
             ))}
           </ul>

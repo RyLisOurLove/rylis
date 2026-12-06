@@ -10,11 +10,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     orderBy: { name: "asc" },
   });
   return (
-    <div className="space-y-3">
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-3xl font-bold text-slate-900">📆 Calendar</h1>
-        <p className="text-sm text-slate-500">A shared calendar for Ryan &amp; Lisa.</p>
-      </header>
+    <div className="min-h-0 md:h-full">
       <SharedCalendar people={people} meId={s.userId} initialDate={params.date} initialEventId={params.event} />
     </div>
   );

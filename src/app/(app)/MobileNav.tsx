@@ -54,7 +54,7 @@ export default function MobileNav({ user }: { user: { name: string; emoji: strin
           {[
             { title: "Our Pillars", items: NAV.slice(1, 6) },
             { title: "Productivity", items: NAV.slice(6, 9) },
-            { title: "Ryan & Lisa", items: NAV.slice(9) },
+            { title: "Vault", items: NAV.slice(9) },
           ].map((group) => (
             <section key={group.title} className="mt-4">
               <h2 className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{group.title}</h2>

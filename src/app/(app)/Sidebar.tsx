@@ -30,7 +30,7 @@ const GROUPS: NavGroup[] = [
   },
   {
     id: "shared",
-    label: "Ryan & Lisa",
+    label: "Vault",
     items: [
       { href: "/links", label: "Important Links", emoji: "🔗" },
       { href: "/vault", label: "Account Vault", emoji: "🔐" },
@@ -65,7 +65,7 @@ export default function Sidebar({ user }: { user: { name: string; emoji: string 
   const active = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(href));
 
   return (
-    <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200/70 bg-white/60 backdrop-blur md:flex">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200/70 bg-white/60 backdrop-blur md:flex">
       <div className="px-5 py-5">
         <Link href="/today" className="flex items-center gap-2">
           <span className="text-2xl">💞</span>
@@ -74,7 +74,7 @@ export default function Sidebar({ user }: { user: { name: string; emoji: string 
         <p className="mt-1 text-[11px] text-slate-500">Ryan &amp; Lisa</p>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3 pb-4 text-sm">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4 text-sm">
         <Link href="/today" className={`mb-4 flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition ${active("/today") || pathname === "/" ? "bg-brand-100 text-brand-700" : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"}`}>
           <span>🏠</span><span>Home</span>
         </Link>

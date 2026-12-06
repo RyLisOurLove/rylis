@@ -10,6 +10,7 @@ import { clearPrivateAccess } from "@/lib/vaultAccess";
 export default async function VaultPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const session = await requireSession();
   const sp = await searchParams;
+  const account = await prisma.user.findUnique({ where: { id: session.userId }, select: { vaultPinHash: true } });
 
   async function unlock(formData: FormData) {
     "use server";
@@ -24,6 +25,7 @@ export default async function VaultPage({ searchParams }: { searchParams: Promis
     revalidatePath("/vault");
   }
 
+  if (!account?.vaultPinHash) return <PrivateAccessGate title="Account Vault" hasPin={false} action={unlock} />;
   if (!(await canUsePrivateArea(session.userId))) return <PrivateAccessGate title="Account Vault" error={sp.error} action={unlock} />;
 
   const entries = await prisma.vaultEntry.findMany({ orderBy: { label: "asc" }, include: { addedBy: true } });

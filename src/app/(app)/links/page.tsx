@@ -10,6 +10,7 @@ import { clearPrivateAccess } from "@/lib/vaultAccess";
 export default async function LinksPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const session = await requireSession();
   const sp = await searchParams;
+  const account = await prisma.user.findUnique({ where: { id: session.userId }, select: { vaultPinHash: true } });
   async function unlock(formData: FormData) {
     "use server";
     const current = await requireSession();
@@ -22,6 +23,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
     await clearPrivateAccess();
     revalidatePath("/links");
   }
+  if (!account?.vaultPinHash) return <PrivateAccessGate title="Important Links" hasPin={false} action={unlock} />;
   if (!(await canUsePrivateArea(session.userId))) return <PrivateAccessGate title="Important Links" error={sp.error} action={unlock} />;
 
   const links = await prisma.importantLink.findMany({ orderBy: [{ category: "asc" }, { createdAt: "desc" }], include: { addedBy: true } });

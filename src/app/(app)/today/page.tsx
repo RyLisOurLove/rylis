@@ -180,8 +180,8 @@ export default async function TodayPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <header>
+    <div className="flex flex-col gap-5">
+      <header className="order-0">
           <p className="text-xs uppercase tracking-wider text-slate-500">
           {now.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           {" · "}
@@ -204,14 +204,14 @@ export default async function TodayPage() {
         )}
       </header>
 
-      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <section className="order-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Link href="/spiritual" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">🙏 Spiritual</p><p className="mt-1 text-sm font-semibold text-slate-900">{devotionToday ? "Devotion logged today" : "Plan a quiet time"}</p></Link>
         <Link href="/mental" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">🧠 Mental</p><p className="mt-1 text-sm font-semibold text-slate-900">{journalToday ? `Journal · mood ${journalToday.moodScore}/10` : "Journal for two minutes"}</p></Link>
         <Link href="/fisik" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">💪 Physical</p><p className="mt-1 text-sm font-semibold text-slate-900">{workoutsThisWeek} workouts this week</p></Link>
         <Link href="/finansial" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">💰 Financial</p><p className="mt-1 text-sm font-semibold text-slate-900">Net {idr(income - expense)} this month</p></Link>
       </section>
 
-      <section className="card p-4">
+      <section className="order-4 card p-4">
         <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold text-slate-900">📆 Coming up</h2><Link href="/calendar" className="text-xs text-brand-700 hover:underline">Open calendar →</Link></div>
         {nextActivities.length === 0 ? <p className="text-sm text-slate-500">No upcoming activities.</p> : <ul className="space-y-2">
           {nextActivities.map((event) => {
@@ -226,7 +226,7 @@ export default async function TodayPage() {
 
       {/* Smart suggestions */}
       {suggestions.length > 0 && (
-        <section className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-50 to-violet-50 p-5">
+        <section className="order-2 rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-50 to-violet-50 p-4">
           <h2 className="mb-2 text-sm font-semibold text-brand-800">💡 Today’s insights</h2>
           <ul className="space-y-1 text-sm text-slate-800">
             {suggestions.map((s, i) => (
@@ -236,9 +236,9 @@ export default async function TodayPage() {
         </section>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="order-1 grid items-start gap-5 lg:grid-cols-2">
         {/* Priorities */}
-        <section className="card p-5">
+        <section className="order-2 card p-5">
           <h2 className="mb-3 text-lg font-semibold text-slate-900">🎯 Today’s top three priorities</h2>
           {priorities.length === 0 ? (
             <form action={setPriorities} className="space-y-2">
@@ -294,7 +294,7 @@ export default async function TodayPage() {
         </section>
 
         {/* Agenda hari ini */}
-        <section className="card p-5">
+        <section className="order-1 card p-5">
           <h2 className="mb-3 text-lg font-semibold text-slate-900">📆 Today’s schedule</h2>
           {upcoming.length === 0 ? (
             <p className="text-sm text-slate-500">Nothing scheduled for today.</p>
@@ -334,66 +334,10 @@ export default async function TodayPage() {
           )}
         </section>
 
-        {/* Pipeline snapshot */}
-        <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">📊 Pipeline snapshot</h2>
-          <p className="text-xs text-slate-500">
-            {pipeline.length} open · Forecast {idr(pipeline.reduce((a, o) => a + Math.round(o.estimatedValue * o.probability / 100), 0))}
-          </p>
-          {stale.length > 0 && (
-            <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3">
-              <p className="text-xs font-semibold text-rose-800">⚠️ {stale.length} stale</p>
-              <ul className="mt-1 space-y-0.5 text-xs text-rose-700">
-                {stale.slice(0, 3).map((o) => (
-                  <li key={o.id}>· {o.title} ({idr(o.estimatedValue)})</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <Link href="/pipeline" className="mt-3 inline-block text-xs text-brand-700 hover:underline">
-            Open pipeline →
-          </Link>
-        </section>
-
-        {/* Quick log */}
-        <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">📝 Quick log</h2>
-          <form action={addLog} className="space-y-2">
-            <div className="flex gap-2">
-              <select name="kind" className="input !w-32">
-                <option value="note">📒 Note</option>
-                <option value="meeting">👥 Meeting</option>
-                <option value="mom">📋 MoM</option>
-                <option value="accomplishment">🏆 Win</option>
-                <option value="blocker">🚧 Blocker</option>
-                <option value="decision">🧭 Decision</option>
-              </select>
-            <input name="title" placeholder="Short title" required className="input flex-1" />
-            </div>
-            <textarea name="body" rows={3} placeholder="Details..." className="input" />
-            <input name="tag" placeholder="Tag (optional)" className="input" />
-            <button className="btn-primary">Save log</button>
-          </form>
-
-          {todayLogs.length > 0 && (
-            <div className="mt-4">
-            <p className="text-xs font-semibold text-slate-500">Today’s log ({todayLogs.length})</p>
-              <ul className="mt-2 space-y-1 text-sm">
-                {todayLogs.map((l) => (
-                  <li key={l.id} className="rounded border border-slate-100 p-2">
-                    <p className="text-[10px] text-slate-500">{l.kind} · {new Date(l.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p>
-                    <p className="text-sm font-medium text-slate-900">{l.title}</p>
-                    {l.body && <p className="text-xs text-slate-600 whitespace-pre-wrap">{l.body}</p>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
       </div>
 
       {/* Quick log shortcuts to pillars */}
-      <section className="card p-5">
+      <section className="order-5 card p-5">
         <h2 className="mb-3 text-lg font-semibold text-slate-900">⚡ Quick actions</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <QuickLink href="/spiritual" emoji="🙏" label="Log devotion" done={!!devotionToday} />
@@ -403,6 +347,23 @@ export default async function TodayPage() {
           <QuickLink href="/finansial" emoji="💰" label="Log transaction" />
         </div>
       </section>
+
+      <div className="order-6 grid items-start gap-5 lg:grid-cols-2">
+        <section className="card p-5">
+          <div className="mb-3 flex items-center justify-between"><div><h2 className="text-lg font-semibold text-slate-900">📊 Pipeline</h2><p className="text-xs text-slate-500">{pipeline.length} open · {idr(pipeline.reduce((a, o) => a + Math.round(o.estimatedValue * o.probability / 100), 0))} forecast</p></div><Link href="/pipeline" className="text-xs text-brand-700 hover:underline">View →</Link></div>
+          {stale.length > 0 ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-semibold text-amber-900">Needs a follow-up · {stale.length}</p><ul className="mt-2 space-y-1 text-xs text-amber-800">{stale.slice(0, 3).map((o) => <li key={o.id} className="truncate">{o.title} · {idr(o.estimatedValue)}</li>)}</ul></div> : <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800">No stale opportunities.</p>}
+        </section>
+
+        <section className="card p-5">
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">📝 Quick log</h2>
+          <form action={addLog} className="space-y-2">
+            <div className="flex gap-2"><select name="kind" aria-label="Log type" className="input !w-32"><option value="note">📒 Note</option><option value="meeting">👥 Meeting</option><option value="mom">📋 MoM</option><option value="accomplishment">🏆 Win</option><option value="blocker">🚧 Blocker</option><option value="decision">🧭 Decision</option></select><input name="title" placeholder="Short title" required className="input flex-1" /></div>
+            <textarea name="body" rows={2} placeholder="Details (optional)" className="input" />
+            <div className="flex gap-2"><input name="tag" placeholder="Tag (optional)" className="input flex-1" /><button className="btn-primary">Save log</button></div>
+          </form>
+          {todayLogs.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{todayLogs.slice(0, 3).map((l) => <span key={l.id} className="max-w-full truncate rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{l.title}</span>)}</div>}
+        </section>
+      </div>
     </div>
   );
 }

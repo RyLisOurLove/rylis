@@ -149,42 +149,49 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-          <h2 className="mr-auto text-lg font-semibold text-slate-900">{title}</h2>
-          <button onClick={() => setSidebarVisible((visible) => !visible)} className="btn-ghost !py-1 !text-xs">{sidebarVisible ? "Hide activity list" : "Show activity list"}</button>
-          <button onClick={() => setCursor(startOfDay(new Date()))} className="btn-ghost !py-1 !text-xs">Today</button>
-          <div className="flex overflow-hidden rounded-lg border border-slate-200">
-            <button onClick={() => navigate(-1)} className="px-2.5 py-1.5 text-slate-500 hover:bg-slate-50">‹</button>
-            <button onClick={() => navigate(1)} className="border-l border-slate-200 px-2.5 py-1.5 text-slate-500 hover:bg-slate-50">›</button>
+    <div className="flex min-h-0 flex-col gap-3 md:h-[calc(100dvh-6rem)]">
+      <div className="flex shrink-0 flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" onClick={() => setSidebarVisible((visible) => !visible)} aria-label={sidebarVisible ? "Hide activity list" : "Show activity list"} title={sidebarVisible ? "Hide activity list" : "Show activity list"} aria-pressed={sidebarVisible} className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${sidebarVisible ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d={sidebarVisible ? "M8 3v14M5 6h1M5 9h1M5 12h1" : "M6 3v14"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+          </button>
+          <button type="button" onClick={() => setCursor(startOfDay(new Date()))} aria-label="Go to today" title="Today" className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none"><rect x="3" y="4.5" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d="M6.5 2.5v4M13.5 2.5v4M3 8h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/><circle cx="10" cy="12" r="1.5" fill="currentColor"/></svg>
+          </button>
+          <div className="flex h-9 overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <button aria-label="Previous period" title="Previous period" onClick={() => navigate(-1)} className="w-9 text-lg text-slate-600 transition hover:bg-slate-50">‹</button>
+            <button aria-label="Next period" title="Next period" onClick={() => navigate(1)} className="w-9 border-l border-slate-200 text-lg text-slate-600 transition hover:bg-slate-50">›</button>
           </div>
-          <div className="flex overflow-hidden rounded-lg border border-slate-200 text-xs font-medium">
+          <div className="flex h-9 overflow-hidden rounded-lg border border-slate-200 bg-white text-xs font-medium">
             {(["day","week","month"] as View[]).map((v) => (
-              <button key={v} onClick={() => setView(v)} className={`px-2.5 py-1.5 capitalize ${view===v ? "bg-brand-600 text-white" : "text-slate-500 hover:bg-slate-50"}`}>
+              <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`px-3 capitalize transition ${view===v ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>
                 {v === "day" ? "Day" : v === "week" ? "Week" : "Month"}
               </button>
             ))}
           </div>
-          <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary !py-1.5 !text-xs">+ Activity</button>
+          <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary flex h-9 items-center gap-1.5 !px-3 !py-1.5 !text-xs"><span className="text-base leading-none">＋</span><span>Activity</span></button>
+          <div className="mx-0.5 hidden h-6 w-px bg-slate-200 sm:block" />
           {CATEGORY_KEYS.map((key) => {
             const meta = CATEGORY_META[key];
             const active = visibleCategories[key];
             return (
               <button key={key} type="button" aria-pressed={active}
                 onClick={() => setVisibleCategories((v) => ({ ...v, [key]: !v[key] }))}
-                className={`rounded-full border px-2.5 py-1 text-xs transition ${active ? `${meta.block} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-400 opacity-70"}`}>
-                {meta.emoji} {meta.label}
+                className={`flex h-8 items-center gap-1 rounded-full border px-2.5 text-xs transition ${active ? `${meta.block} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-400 opacity-70"}`}>
+                <span>{meta.emoji}</span><span>{meta.label}</span>
               </button>
             );
           })}
+        </div>
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row">
-          {sidebarVisible && <aside className="w-full shrink-0 space-y-3 lg:w-56">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+          {sidebarVisible && <aside className="flex max-h-52 w-full shrink-0 gap-3 overflow-hidden lg:h-full lg:max-h-none lg:w-56 lg:flex-col">
             <MiniMonth cursor={cursor} events={visibleEvents} now={now} onPick={(d) => setCursor(startOfDay(d))} />
             <ActivityList events={visibleEvents} onOpen={openFromAgenda} />
           </aside>}
-          <div className="min-w-0 flex-1">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {view === "month" ? <MonthGrid days={days} cursorMonth={cursor.getMonth()} events={visibleEvents} now={now}
               onAdd={(d) => openNew(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0), false)} onOpen={openEdit} /> :
             <TimeGrid gridRef={gridRef} days={days} events={visibleEvents} now={now}
@@ -244,14 +251,14 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
   const timed = (d: Date) => events.filter((e) => !e.allDay && sameDay(new Date(e.startAt), d));
 
   return (
-    <div className="card overflow-hidden">
-      <div className="grid border-b border-slate-200" style={{ gridTemplateColumns: `48px repeat(${days.length},1fr)` }}>
+    <div className="card flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="grid border-b border-slate-200" style={{ gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
         <div className="border-r border-slate-200" />
         {days.map((d) => {
           const today = sameDay(d, now);
           return (
-            <div key={d.toISOString()} className="border-r border-slate-200 px-2 py-1.5 text-center last:border-r-0">
-              <div className="text-[10px] font-medium uppercase tracking-wide text-slate-500">{DOW[(d.getDay()+6)%7]}</div>
+            <div key={d.toISOString()} className="flex min-w-0 flex-col items-center justify-center border-r border-slate-200 px-2 py-1.5 text-center last:border-r-0">
+              <div className="w-full text-center text-[10px] font-semibold uppercase tracking-wide text-slate-500">{DOW[(d.getDay()+6)%7]}</div>
               <div className={`mx-auto mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-sm font-semibold ${today ? "bg-brand-600 text-white" : "text-slate-700"}`}>
                 {d.getDate()}
               </div>
@@ -260,8 +267,8 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
         })}
       </div>
 
-      <div className="grid border-b border-slate-200 bg-slate-50/50" style={{ gridTemplateColumns: `48px repeat(${days.length},1fr)` }}>
-        <div className="flex items-center justify-center border-r border-slate-200 py-1 text-[9px] uppercase text-slate-500">all-day</div>
+      <div className="grid border-b border-slate-200 bg-slate-50/50" style={{ gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
+        <div className="flex items-center justify-center border-r border-slate-200 py-1 text-[9px] font-medium uppercase tracking-wide text-slate-500">All day</div>
         {days.map((d) => (
           <div key={d.toISOString()} onClick={() => onAddAllDay(d)} className="min-h-7 cursor-pointer space-y-0.5 border-r border-slate-200 p-1 last:border-r-0 hover:bg-slate-50">
             {allDay(d).map((e) => {
@@ -276,8 +283,8 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
         ))}
       </div>
 
-      <div ref={gridRef} className="overflow-y-auto" style={{ maxHeight: "min(900px, calc(100vh - 220px))" }}>
-        <div className="relative grid" style={{ gridTemplateColumns: `48px repeat(${days.length},1fr)` }}>
+      <div ref={gridRef} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="relative grid min-w-[720px]" style={{ gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
           <div className="border-r border-slate-200">
             {Array.from({ length: 24 }, (_, h) => (
               <div key={h} style={{ height: HOUR_H }} className="relative border-b border-slate-100">
@@ -329,20 +336,20 @@ function MonthGrid({ days, cursorMonth, events, now, onAdd, onOpen }: {
   onAdd: (d: Date) => void; onOpen: (e: ApiEvent) => void;
 }) {
   return (
-    <div className="card overflow-hidden">
+    <div className="card flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="grid grid-cols-7 border-b border-slate-200 text-xs">
         {DOW.map((d) => (
           <div key={d} className="border-r border-slate-200 bg-slate-50 px-2 py-1 font-medium uppercase tracking-wide text-slate-500 last:border-r-0">{d}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6">
         {days.map((d) => {
           const inMonth = d.getMonth() === cursorMonth;
           const today = sameDay(d, now);
           const dayEvents = events.filter((e) => eventCoversDay(e, d));
           return (
             <div key={d.toISOString()} onClick={() => onAdd(d)}
-              className={`group min-h-24 cursor-pointer border-b border-r border-slate-200 p-1 last:border-r-0 hover:bg-slate-50 ${inMonth ? "" : "opacity-40"}`}>
+              className={`group min-h-0 cursor-pointer border-b border-r border-slate-200 p-1 last:border-r-0 hover:bg-slate-50 ${inMonth ? "" : "opacity-40"}`}>
               <div className="mb-1 flex items-center gap-1 text-[11px]">
                 <span className={today ? "rounded-full bg-brand-600 px-1.5 text-white font-bold" : "text-slate-500"}>{d.getDate()}</span>
                 <span className="ml-auto opacity-0 transition group-hover:opacity-100 text-brand-500">+</span>
