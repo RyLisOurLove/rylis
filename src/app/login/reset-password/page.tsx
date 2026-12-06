@@ -7,6 +7,7 @@ import { getSession } from "@/lib/session";
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await getSession()) redirect("/");
   const params = await searchParams;
+  const resetEnabled = (process.env.RYLIS_PASSWORD_RESET_CODE ?? "").length >= 32;
 
   async function resetPassword(formData: FormData) {
     "use server";
@@ -51,7 +52,12 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
         <h1 className="mt-4 text-2xl font-bold text-slate-900">Pulihkan kata sandi</h1>
         <p className="mt-1 text-sm text-slate-600">Masukkan ID akun, kode pemulihan RyLis, dan kata sandi baru.</p>
         {params.error && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorText[params.error] ?? "Pemulihan belum berhasil."}</p>}
-        <form action={resetPassword} className="mt-5 space-y-3">
+        {!resetEnabled ? (
+          <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+            <p className="font-semibold">Pemulihan kata sandi belum diaktifkan.</p>
+            <p className="mt-1">Pemilik RyLis perlu menyiapkan kode pemulihan di hosting sebelum formulir ini dapat digunakan. Kata sandi belum diubah.</p>
+          </div>
+        ) : <form action={resetPassword} className="mt-5 space-y-3">
           <label className="label block">Login ID
             <input name="loginId" placeholder="ryan atau lisa" autoComplete="username" required className="input mt-1" />
           </label>
@@ -65,7 +71,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
             <input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={72} required className="input mt-1" />
           </label>
           <button className="btn-primary w-full">Simpan kata sandi baru</button>
-        </form>
+        </form>}
       </div>
     </main>
   );
