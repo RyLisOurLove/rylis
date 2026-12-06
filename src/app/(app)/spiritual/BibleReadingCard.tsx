@@ -29,10 +29,11 @@ function dateLabel(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long" });
 }
 
-export default function BibleReadingCard({ reading, currentUserId, compact = false }: {
+export default function BibleReadingCard({ reading, currentUserId, compact = false, onDoneChange }: {
   reading: BibleReading;
   currentUserId: string;
   compact?: boolean;
+  onDoneChange?: (done: boolean) => void;
 }) {
   const mine = reading.progress.find((p) => p.user.id === currentUserId);
   const [done, setDone] = useState(!!mine?.doneAt);
@@ -57,6 +58,7 @@ export default function BibleReadingCard({ reading, currentUserId, compact = fal
       });
       if (!res.ok) throw new Error("Your notes were not saved. Please try again.");
       setDone(nextDone);
+      onDoneChange?.(nextDone);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 2200);
     } catch (e) {

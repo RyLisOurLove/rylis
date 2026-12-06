@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { fmtDate, toInputDate } from "@/lib/fmt";
 import { addDateKey, jakartaDateKey, jakartaDayStart } from "@/lib/bibleDates";
 import { revalidatePath } from "next/cache";
-import BibleReadingCard from "./BibleReadingCard";
+import BibleReadingPlan from "./BibleReadingPlan";
 
 const RECOMMENDATIONS = [
   { t: "Read Scripture", d: "Follow your Bible plan at a pace you can sustain." },
@@ -30,9 +30,8 @@ export default async function SpiritualPage() {
       include: { ledBy: true },
     }),
     prisma.bibleReadingDay.findMany({
-      where: { date: { gte: todayStart, lt: nextFortnight } },
+      where: { date: { lt: nextFortnight } },
       orderBy: { date: "asc" },
-      take: 8,
       include: {
         progress: {
           where: { userId: s.userId },
@@ -41,7 +40,7 @@ export default async function SpiritualPage() {
       },
     }),
     prisma.bibleReadingProgress.findMany({
-      where: { readingDay: { date: { gte: todayStart, lt: nextFortnight } }, doneAt: { not: null } },
+      where: { readingDay: { date: { lt: nextFortnight } }, doneAt: { not: null } },
       select: { readingDayId: true, doneAt: true, user: { select: { id: true, name: true, emoji: true } } },
     }),
   ]);
@@ -52,6 +51,11 @@ export default async function SpiritualPage() {
       { user: item.user, doneAt: item.doneAt.toISOString() },
     ]);
   }
+  const firstMissedReading = readings.find((reading) => reading.date < todayStart && !reading.progress[0]?.doneAt);
+  const initialReading = firstMissedReading
+    ?? readings.find((reading) => reading.date.getTime() === todayStart.getTime())
+    ?? readings.find((reading) => reading.date >= todayStart)
+    ?? readings.at(-1);
 
   async function addDevotion(formData: FormData) {
     "use server";
@@ -97,34 +101,21 @@ export default async function SpiritualPage() {
         <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-900"><span>📍</span> GMS · Yogyakarta <span className="text-amber-700/70">· Rooted in Scripture, centered on God</span></p>
       </header>
 
-      <section className="card space-y-3 border-amber-200 bg-gradient-to-br from-amber-50/70 to-white p-5">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">📖 Bible reading plan</h2>
-          <p className="mt-1 text-sm text-slate-600">Plan dates run from November 23, 2026 to December 31, 2027. Read at your own pace, mark each reading complete, and save a personal reflection.</p>
-        </div>
-        {readings.length ? (
-          <div className="space-y-2">
-            {readings.map((reading, index) => (
-              <BibleReadingCard
-                key={reading.id}
-                reading={{
-                  ...reading,
-                  date: reading.date.toISOString(),
-                  progress: reading.progress.map((progress) => ({
-                    ...progress,
-                    doneAt: progress.doneAt?.toISOString() ?? null,
-                  })),
-                  completionSummary: completedByReading.get(reading.id) ?? [],
-                }}
-                currentUserId={s.userId}
-                compact={index > 0}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="rounded-lg bg-white p-3 text-sm text-slate-600">No readings are scheduled in the next two weeks.</p>
-        )}
-        <p className="text-xs text-slate-500">Completion status is shared; each person’s notes and prayers stay private. Morning readings and evening reminders also appear on the Spiritual calendar.</p>
+      <section className="card border-amber-200 bg-gradient-to-br from-amber-50/70 to-white p-3 sm:p-4">
+        <BibleReadingPlan
+          readings={readings.map((reading) => ({
+            ...reading,
+            date: reading.date.toISOString(),
+            progress: reading.progress.map((progress) => ({
+              ...progress,
+              doneAt: progress.doneAt?.toISOString() ?? null,
+            })),
+            completionSummary: completedByReading.get(reading.id) ?? [],
+          }))}
+          currentUserId={s.userId}
+          todayKey={todayKey}
+          initialReadingId={initialReading?.id ?? null}
+        />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
