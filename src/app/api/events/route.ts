@@ -35,6 +35,17 @@ export async function GET(req: Request) {
       user: { select: { id: true, name: true, emoji: true } },
     },
   }) : [];
+  const worshipEntries = readingIds.length ? await prisma.worshipEntry.findMany({
+    where: { bibleReadingProgress: { readingDayId: { in: readingIds } } },
+    include: {
+      song: { select: { id: true, title: true } },
+      bibleReadingProgress: { select: { readingDayId: true, userId: true, user: { select: { id: true, name: true, emoji: true } } } },
+    },
+  }) : [];
+  const legacyWorship = readingIds.length ? await prisma.bibleReadingProgress.findMany({
+    where: { readingDayId: { in: readingIds }, worshipSongId: { not: null } },
+    select: { id: true, readingDayId: true, userId: true, worshipKey: true, worshipSong: { select: { id: true, title: true } }, user: { select: { id: true, name: true, emoji: true } } },
+  }) : [];
   const summaries = new Map<string, typeof completed>();
   for (const item of completed) summaries.set(item.readingDayId, [...(summaries.get(item.readingDayId) ?? []), item]);
   const withReadingProgress = events.map((event) => ({
@@ -42,6 +53,24 @@ export async function GET(req: Request) {
     bibleReadingDay: event.bibleReadingDay ? {
       ...event.bibleReadingDay,
       completionSummary: summaries.get(event.bibleReadingDay.id) ?? [],
+      worshipEntries: [
+        ...worshipEntries.filter((entry) => entry.bibleReadingProgress?.readingDayId === event.bibleReadingDay?.id).map((entry) => ({
+        id: entry.id,
+        songId: entry.songId,
+        key: entry.key,
+        song: entry.song,
+        userId: entry.bibleReadingProgress!.userId,
+        user: entry.bibleReadingProgress!.user,
+        })),
+        ...legacyWorship.filter((entry) => entry.readingDayId === event.bibleReadingDay?.id && entry.worshipSong).map((entry) => ({
+          id: `legacy-${entry.id}`,
+          songId: entry.worshipSong!.id,
+          key: entry.worshipKey ?? "D",
+          song: entry.worshipSong!,
+          userId: entry.userId,
+          user: entry.user,
+        })),
+      ],
     } : null,
   }));
   return NextResponse.json({ events: withReadingProgress });

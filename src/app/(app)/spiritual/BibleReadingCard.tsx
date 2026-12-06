@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import WorshipPicker, { type WorshipSelection, type WorshipSong } from "./WorshipPicker";
 
 type Person = { id: string; name: string; emoji: string };
 type FamilyPerson = Person & { loginId: string };
@@ -14,10 +15,9 @@ type ReadingProgress = {
   isPrivate: boolean | null;
   worshipSongId: string | null;
   worshipKey: string | null;
-  worshipSong: { id: string; title: string } | null;
 };
 type CompletionSummary = { user: Person; doneAt: string };
-type WorshipSong = { id: string; title: string };
+type ReadingWorshipEntry = { id: string; songId: string; key: string; song: WorshipSong; userId: string; user: Person };
 
 export type BibleReading = {
   id: string;
@@ -27,6 +27,7 @@ export type BibleReading = {
   verseReference: string;
   verseText: string;
   progress: ReadingProgress[];
+  worshipEntries?: ReadingWorshipEntry[];
   completionSummary?: CompletionSummary[];
 };
 
@@ -37,8 +38,6 @@ const REFLECTIONS = [
   { id: "worship", label: "Worship", emoji: "🎵" },
 ] as const;
 type ReflectionId = typeof REFLECTIONS[number]["id"];
-const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-
 function dateLabel(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long" });
 }
@@ -59,9 +58,10 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
   const [prayer, setPrayer] = useState(mine?.prayer ?? "");
   const [actionToDo, setActionToDo] = useState(mine?.actionToDo ?? "");
   const [isPrivate, setIsPrivate] = useState(mine ? mine.isPrivate ?? true : false);
-  const [songs, setSongs] = useState(initialSongs);
-  const [worshipSongId, setWorshipSongId] = useState(mine?.worshipSongId ?? "");
-  const [worshipKey, setWorshipKey] = useState(mine?.worshipKey ?? "D");
+  const [worshipEntries, setWorshipEntries] = useState<WorshipSelection[]>(() => {
+    const entries = reading.worshipEntries?.filter((entry) => entry.userId === currentUserId).map(({ songId, key }) => ({ songId, key })) ?? [];
+    return entries.length ? entries : mine?.worshipSongId ? [{ songId: mine.worshipSongId, key: mine.worshipKey ?? "D" }] : [];
+  });
   const [activePanel, setActivePanel] = useState<ReflectionId | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -75,8 +75,8 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
     return existing?.loginId === "lisa" ? "lisa" : existing?.loginId === "ryan" ? "ryan" : currentUserLoginId;
   });
   const checked = completionSummary.length > 0;
-  const selectedSong = songs.find((song) => song.id === worshipSongId);
   const publicReflections = reading.progress.filter((progress) => progress.user.id !== currentUserId && !progress.isPrivate);
+  const sharedWorshipEntries = reading.worshipEntries?.filter((entry) => entry.userId !== currentUserId) ?? [];
 
   async function saveReflection() {
     setBusy(true);
@@ -86,7 +86,11 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
       const response = await fetch(`/api/bible-readings/${reading.id}/progress`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ notes, prayer, actionToDo, isPrivate, worshipSongId: worshipSongId || null, worshipKey: worshipSongId ? worshipKey : null }),
+        body: JSON.stringify({
+          notes, prayer, actionToDo,
+          ...(activePanel === "worship" ? {} : { isPrivate }),
+          worshipEntries: worshipEntries.filter((entry) => entry.songId),
+        }),
       });
       if (!response.ok) throw new Error("Could not save this reflection. Please try again.");
       setSaved(true);
@@ -118,27 +122,6 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
     } finally {
       setBusy(false);
     }
-  }
-
-  async function addSong() {
-    const title = window.prompt("Song title");
-    if (!title?.trim()) return;
-    const response = await fetch("/api/worship-songs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title }) });
-    if (!response.ok) { setError("Could not add this song."); return; }
-    const result = await response.json();
-    setSongs((current) => [...current.filter((song) => song.id !== result.song.id), result.song].sort((a, b) => a.title.localeCompare(b.title)));
-    setWorshipSongId(result.song.id);
-    setActivePanel("worship");
-  }
-
-  async function renameSong() {
-    if (!selectedSong) return;
-    const title = window.prompt("Rename song", selectedSong.title);
-    if (!title?.trim() || title.trim() === selectedSong.title) return;
-    const response = await fetch(`/api/worship-songs/${selectedSong.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title }) });
-    if (!response.ok) { setError("Could not rename this song. The title may already exist."); return; }
-    const result = await response.json();
-    setSongs((current) => current.map((song) => song.id === result.song.id ? result.song : song).sort((a, b) => a.title.localeCompare(b.title)));
   }
 
   return (
@@ -180,23 +163,19 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
         {activePanel === "notes" && <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} className="input" placeholder="Notes or questions (optional)" />}
         {activePanel === "prayer" && <textarea value={prayer} onChange={(event) => setPrayer(event.target.value)} rows={3} className="input" placeholder="Prayer (optional)" />}
         {activePanel === "action" && <textarea value={actionToDo} onChange={(event) => setActionToDo(event.target.value)} rows={2} className="input" placeholder="One action to carry into today (optional)" />}
-        {activePanel === "worship" && <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Worship song" className="input min-w-48 flex-1" value={worshipSongId} onChange={(event) => setWorshipSongId(event.target.value)}>
-            <option value="">Choose a song</option>{songs.map((song) => <option key={song.id} value={song.id}>{song.title}</option>)}
-          </select>
-          <select aria-label="Song key" className="input !w-20" value={worshipKey} onChange={(event) => setWorshipKey(event.target.value)}>{KEYS.map((key) => <option key={key} value={key}>{key}</option>)}</select>
-          <button type="button" onClick={() => void addSong()} className="btn-ghost !px-2.5 !py-2 !text-xs">＋ Song</button>
-          {selectedSong && <button type="button" onClick={() => void renameSong()} className="btn-ghost !px-2.5 !py-2 !text-xs">Rename</button>}
-        </div>}
-        <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} /> Private · only me</label>
+        {activePanel === "worship" && <WorshipPicker songs={initialSongs} value={worshipEntries} onChange={setWorshipEntries} />}
+        {activePanel !== "worship" && <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} /> Private · only me</label>}
       </section>}
 
       {publicReflections.length > 0 && <div className="ml-9 border-t border-slate-100 pt-2">
         {publicReflections.map((progress) => <div key={progress.user.id} className="text-xs text-slate-600">
           <span className="font-medium text-slate-800">{progress.user.emoji} {progress.user.name}</span>
           {[progress.notes || progress.reflection, progress.prayer, progress.actionToDo].filter(Boolean).map((text, index) => <p key={index} className="mt-0.5 whitespace-pre-wrap">{text}</p>)}
-          {progress.worshipSong && <p className="mt-0.5">🎵 {progress.worshipSong.title}{progress.worshipKey ? ` · ${progress.worshipKey}` : ""}</p>}
         </div>)}
+      </div>}
+
+      {sharedWorshipEntries.length > 0 && <div className="ml-9 space-y-0.5 text-xs text-slate-600">
+        {sharedWorshipEntries.map((entry) => <p key={entry.id}>🎵 {entry.user.emoji} {entry.user.name} · {entry.song.title} · {entry.key}</p>)}
       </div>}
 
       {activePanel && <div className="ml-9 flex flex-wrap items-center justify-between gap-2">

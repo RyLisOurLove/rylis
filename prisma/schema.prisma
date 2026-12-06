@@ -170,7 +170,9 @@ model Devotion {
   version   String   @default("TB") // TB, BIS, NIV, etc.
   insight   String // What God spoke / key takeaway
   prayer    String?
-  mood      String? // 😊 😔 🔥 etc.
+  actionToDo String   @default("")
+  mood      String? // mood label from low to excited
+  worshipEntries WorshipEntry[]
   createdAt DateTime @default(now())
 
   @@index([userId, date])
@@ -184,7 +186,10 @@ model FamilyAltar {
   passage   String
   topic     String
   notes     String
+  insight   String   @default("")
+  actionToDo String  @default("")
   prayerFor String? // prayer points
+  worshipEntries WorshipEntry[]
   createdAt DateTime @default(now())
 
   @@index([date])
@@ -332,6 +337,7 @@ model BibleReadingProgress {
   worshipSongId  String?
   worshipSong    WorshipSong?   @relation(fields: [worshipSongId], references: [id], onDelete: SetNull)
   worshipKey     String?
+  worshipEntries WorshipEntry[]
   updatedAt      DateTime       @updatedAt
 
   @@unique([readingDayId, userId])
@@ -342,8 +348,27 @@ model WorshipSong {
   id        String                 @id @default(cuid())
   title     String                 @unique
   progress  BibleReadingProgress[]
+  entries   WorshipEntry[]
   createdAt DateTime               @default(now())
   updatedAt DateTime               @updatedAt
+}
+
+model WorshipEntry {
+  id                       String                  @id @default(cuid())
+  songId                   String
+  song                     WorshipSong             @relation(fields: [songId], references: [id], onDelete: Cascade)
+  key                      String
+  devotionId               String?
+  devotion                 Devotion?               @relation(fields: [devotionId], references: [id], onDelete: Cascade)
+  familyAltarId            String?
+  familyAltar              FamilyAltar?            @relation(fields: [familyAltarId], references: [id], onDelete: Cascade)
+  bibleReadingProgressId   String?
+  bibleReadingProgress     BibleReadingProgress?   @relation(fields: [bibleReadingProgressId], references: [id], onDelete: Cascade)
+  createdAt                DateTime                @default(now())
+
+  @@index([devotionId])
+  @@index([familyAltarId])
+  @@index([bibleReadingProgressId])
 }
 
 model EventAttendee {
