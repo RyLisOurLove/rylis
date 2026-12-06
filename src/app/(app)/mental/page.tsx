@@ -95,7 +95,7 @@ export default async function MentalPage() {
                     <p className="text-sm font-semibold text-slate-900">{fmtDate(entry.date)} · {entry.moodScore}/10</p>
                     <div className="flex flex-wrap gap-1">
                       {entry.emotions.split(",").filter(Boolean).slice(0, 4).map((emotion) => (
-                        <span key={emotion} className="pill bg-slate-100 text-slate-600">{emotion}</span>
+                        <span key={emotion} className="pill bg-slate-100 text-slate-600">{emotion.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}</span>
                       ))}
                       {entry.emotions.split(",").filter(Boolean).length > 4 && (
                         <span className="text-xs text-slate-400">+{entry.emotions.split(",").filter(Boolean).length - 4}</span>
