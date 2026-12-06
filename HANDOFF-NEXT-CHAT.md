@@ -24,14 +24,20 @@ GitHub integration should deploy the release from `main`. Verify the deployment 
 - Calendar supports Birthday category, visibility per person, Ryan/Lisa/Both attendees, larger controls, and private event filtering.
 - Spiritual reflection action bar has equal Insight/Prayer/Action/Worship controls plus a wider Save button.
 - Account supports profile emoji updates; priorities edit button loses its pressed focus appearance; Today insights use bullet points.
-- Financial planner, view-as-Lisa mode, family date management, and earlier requested UI changes are also included in the pending working tree.
+- Financial planner, view-as-Lisa mode, family date management, and earlier requested UI changes are included in commit `0837008`.
+
+## Release status at handoff (Dec 7, 2026)
+- Changes are committed and pushed to `main` as `0837008 feat: refine mobile home and family planning`; local branch is clean and aligned with `origin/main`.
+- Vercel shows commit `0837008` Ready in Production at `https://rylis.vercel.app`.
+- Ryan updated `DATABASE_URL`, `VAULT_PASSCODE`, and `AUTH_SECRET` in Vercel for all environments. Vercel requires an emailed 6-digit identity verification code for manual redeploy; a Git-triggered deployment from the next pushed commit can apply the latest Project Settings without using that manual flow. Verify the next deployment is Ready.
+- Do not read, print, or paste secret values into chat. The replacement `AUTH_SECRET` is stored only in ignored local `.env` and Vercel.
+- Confirm whether any old default Ryan/Lisa login passwords are still active; if so, change them through the app before release confirmation.
+- After deployment, tell Ryan to run the two one-time calendar seed buttons.
 
 ## Next chat checklist
-1. Confirm the Vercel production deployment is ready and any default passwords still active have been changed.
-2. Review `git status`, run `npx tsc --noEmit` and `npx prisma validate` if code changed after this handoff.
-3. Commit and push the pending changes to `main`.
-4. Verify Vercel deployment and confirm the current production URL serves the new build.
-5. Tell Ryan to run the two one-time calendar seed buttons after deployment.
+1. Verify the next Git-triggered Production deployment is Ready and visit `https://rylis.vercel.app`.
+2. Confirm old default passwords were changed if applicable.
+3. Tell Ryan to run the two one-time calendar seed buttons after deployment.
 
 ## Latest mobile home fix
 - Added min-width constraints and narrow-screen single-column previews to prevent horizontal overflow.
@@ -39,5 +45,5 @@ GitHub integration should deploy the release from `main`. Verify the deployment 
 - These newest changes are included in the release; production secret rotation has been completed in Vercel.
 
 ## Credential rotation status
-- A new 256-bit AUTH_SECRET has been generated in the ignored local .env; copy it directly into Vercel Settings → Environment Variables for Production, Preview, and Development. Do not paste it into chat or commit it.
-- After saving, existing sessions must sign in again. If Ryan or Lisa still use any old default password from the historical handoff, change it before release.
+- A new 256-bit `AUTH_SECRET` was generated in ignored local `.env`; Ryan has set it in Vercel across Production, Preview, and Development. Never paste it into chat or commit it.
+- Sessions established with the previous auth secret will need to sign in again after the redeployment becomes active.
