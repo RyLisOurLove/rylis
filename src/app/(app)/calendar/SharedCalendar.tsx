@@ -53,7 +53,8 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
   const [visibleCategories, setVisibleCategories] = useState<Record<string, boolean>>(
     Object.fromEntries(CATEGORY_KEYS.map((key) => [key, true])),
   );
-  const [sidebarVisible, setSidebarVisible] = useState(true);
+  const [sidebarVisible, setSidebarVisible] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   const pendingEventId = useRef(initialEventId);
   const now = new Date();
@@ -61,6 +62,7 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia("(max-width: 639.98px)").matches) setView("day");
+    setSidebarVisible(window.matchMedia("(min-width: 1024px)").matches);
   }, []);
 
   const days = useMemo(() => {
@@ -149,9 +151,9 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 md:h-[calc(100dvh-6rem)]">
-      <div className="flex shrink-0 flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+    <div className="flex h-[calc(100dvh-11rem)] min-h-[30rem] flex-col gap-2 sm:gap-3 md:h-[calc(100dvh-6rem)] md:min-h-0">
+      <div className="flex shrink-0 flex-col gap-1.5 sm:gap-2">
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={() => setSidebarVisible((visible) => !visible)} aria-label={sidebarVisible ? "Hide activity list" : "Show activity list"} title={sidebarVisible ? "Hide activity list" : "Show activity list"} aria-pressed={sidebarVisible} className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${sidebarVisible ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d={sidebarVisible ? "M8 3v14M5 6h1M5 9h1M5 12h1" : "M6 3v14"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
@@ -168,7 +170,8 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
               </button>
             ))}
           </div>
-          <div className="mx-0.5 hidden h-6 w-px bg-slate-200 sm:block" />
+          <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-600 md:hidden"><span aria-hidden>☷</span>Filters</button>
+          <div className={`w-full flex-wrap items-center gap-1 md:flex md:w-auto ${filtersOpen ? "flex" : "hidden"}`}>
           {CATEGORY_KEYS.map((key) => {
             const meta = CATEGORY_META[key];
             const active = visibleCategories[key];
@@ -180,6 +183,7 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
               </button>
             );
           })}
+          </div>
           <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary ml-auto flex h-9 items-center gap-1.5 !px-3 !py-1.5 !text-xs"><span className="text-base leading-none">＋</span><span>Activity</span></button>
         </div>
       </div>
@@ -248,11 +252,12 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
   const allDay = (d: Date) => events.filter((e) => e.allDay && eventCoversDay(e, d));
   const timed = (d: Date) => events.filter((e) => !e.allDay && sameDay(new Date(e.startAt), d));
   const gridMinWidth = days.length === 1 ? 360 : 840;
+  const gridColumns = `64px repeat(${days.length}, minmax(0, 1fr))`;
 
   return (
     <div className="card flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-hidden">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col" style={{ minWidth: gridMinWidth }}>
-      <div className="grid border-b border-slate-200" style={{ minWidth: gridMinWidth, gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
+      <div className="grid border-b border-slate-200" style={{ minWidth: gridMinWidth, gridTemplateColumns: gridColumns }}>
         <div className="border-r border-slate-200" />
         {days.map((d) => {
           const today = sameDay(d, now);
@@ -267,7 +272,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
         })}
       </div>
 
-      <div className="grid border-b border-slate-200 bg-slate-50/50" style={{ minWidth: gridMinWidth, gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
+      <div className="grid border-b border-slate-200 bg-slate-50/50" style={{ minWidth: gridMinWidth, gridTemplateColumns: gridColumns }}>
         <div className="flex items-center justify-center border-r border-slate-200 py-1 text-[9px] font-medium uppercase tracking-wide text-slate-500">All day</div>
         {days.map((d) => (
           <div key={d.toISOString()} onClick={() => onAddAllDay(d)} className="min-h-7 cursor-pointer space-y-0.5 border-r border-slate-200 p-1 last:border-r-0 hover:bg-slate-50">
@@ -284,7 +289,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
       </div>
 
       <div ref={gridRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="relative grid" style={{ minWidth: gridMinWidth, gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
+        <div className="relative grid" style={{ minWidth: gridMinWidth, gridTemplateColumns: gridColumns }}>
           <div className="border-r border-slate-200">
             {Array.from({ length: 24 }, (_, h) => (
               <div key={h} style={{ height: HOUR_H }} className="relative border-b border-slate-100">

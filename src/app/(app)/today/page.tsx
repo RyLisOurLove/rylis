@@ -180,7 +180,7 @@ export default async function TodayPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3 sm:gap-5">
       <header className="order-0">
           <p className="text-xs uppercase tracking-wider text-slate-500">
           {now.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
@@ -211,13 +211,13 @@ export default async function TodayPage() {
         <Link href="/finansial" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">💰 Financial</p><p className="mt-1 text-sm font-semibold text-slate-900">Net {idr(income - expense)} this month</p></Link>
       </section>
 
-      <section className="order-4 card p-4">
-        <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold text-slate-900">📆 Coming up</h2><Link href="/calendar" className="text-xs text-brand-700 hover:underline">Open calendar →</Link></div>
+      <section className="order-4 card p-3 sm:p-4">
+        <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold text-slate-900">📆 Coming up</h2><Link href="/calendar" className="text-xs text-brand-700 hover:underline">Open →</Link></div>
         {nextActivities.length === 0 ? <p className="text-sm text-slate-500">No upcoming activities.</p> : <ul className="space-y-2">
           {nextActivities.map((event) => {
             const date = new Date(event.startAt);
-            return <li key={event.id}><Link href={calendarHref(date, event.id)} className="flex items-center gap-3 rounded-lg border border-slate-100 bg-white/70 px-3 py-2 transition hover:bg-slate-50">
-              <span className="flex h-10 w-12 flex-col items-center justify-center rounded-md bg-brand-50 text-brand-700"><span className="text-[9px] uppercase">{date.toLocaleDateString("en-US", { month: "short" })}</span><span className="text-lg font-bold leading-none">{date.getDate()}</span></span>
+            return <li key={event.id}><Link href={calendarHref(date, event.id)} className="flex items-center gap-2.5 rounded-lg border border-slate-100 bg-white/70 px-2.5 py-1.5 transition hover:bg-slate-50">
+              <span className="flex h-9 w-10 shrink-0 flex-col items-center justify-center rounded-md bg-brand-50 text-brand-700"><span className="text-[9px] uppercase">{date.toLocaleDateString("en-US", { month: "short" })}</span><span className="text-base font-bold leading-none">{date.getDate()}</span></span>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-900">{event.title}</span><span className="block text-[11px] text-slate-500">{event.allDay ? "All day" : date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}{event.attendees.length ? ` · ${event.attendees.map((a) => a.user.emoji).join(" ")}` : ""}</span></span><span aria-hidden className="text-slate-400">→</span>
             </Link></li>;
           })}
@@ -236,15 +236,13 @@ export default async function TodayPage() {
         </section>
       )}
 
-      <div className="order-1 grid items-start gap-5 lg:grid-cols-2">
+      <div className="order-1 grid items-start gap-3 sm:gap-5 lg:grid-cols-2">
         {/* Priorities */}
-        <section className="order-2 card p-5">
+        <section className="order-2 card p-3 sm:p-5">
           <h2 className="mb-3 text-lg font-semibold text-slate-900">🎯 Today’s top three priorities</h2>
           {priorities.length === 0 ? (
             <form action={setPriorities} className="space-y-2">
-              <p className="mb-2 text-xs text-slate-500">
-                Choose up to three: one that moves revenue, one that supports a pillar, and one that helps you recharge.
-              </p>
+              <p className="mb-2 text-xs text-slate-500">One for work, one for a pillar, and one to recharge.</p>
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex gap-2">
                   <input
@@ -294,8 +292,8 @@ export default async function TodayPage() {
         </section>
 
         {/* Agenda hari ini */}
-        <section className="order-1 card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">📆 Today’s schedule</h2>
+        <section className="order-1 card p-3 sm:p-5">
+          <div className="mb-2 flex items-center justify-between gap-2"><h2 className="text-base font-semibold text-slate-900">📆 Today’s schedule</h2><Link href="/calendar" className="shrink-0 text-xs text-brand-700 hover:underline">Open calendar →</Link></div>
           {upcoming.length === 0 ? (
             <p className="text-sm text-slate-500">Nothing scheduled for today.</p>
           ) : (
@@ -318,9 +316,6 @@ export default async function TodayPage() {
               ))}
             </ul>
           )}
-          <Link href="/calendar" className="mt-3 inline-block text-xs text-brand-700 hover:underline">
-            Open full calendar →
-          </Link>
           {nextBibleReading && (
             <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">
@@ -340,8 +335,8 @@ export default async function TodayPage() {
       </div>
 
       {/* Quick log shortcuts to pillars */}
-      <section className="order-5 card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">⚡ Quick actions</h2>
+      <section className="order-5 card p-3 sm:p-4">
+        <h2 className="mb-2 text-base font-semibold text-slate-900">⚡ Quick actions</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <QuickLink href="/spiritual" emoji="🙏" label="Log devotion" done={!!devotionToday} />
           <QuickLink href="/spiritual" emoji="📖" label="Read the Bible" done={bibleReadingDone} />
@@ -351,13 +346,13 @@ export default async function TodayPage() {
         </div>
       </section>
 
-      <div className="order-6 grid items-start gap-5 lg:grid-cols-2">
-        <section className="card p-5">
+      <div className="order-6 grid items-start gap-3 sm:gap-5 lg:grid-cols-2">
+        <section className="card p-3 sm:p-5">
           <div className="mb-3 flex items-center justify-between"><div><h2 className="text-lg font-semibold text-slate-900">📊 Pipeline</h2><p className="text-xs text-slate-500">{pipeline.length} open · {idr(pipeline.reduce((a, o) => a + Math.round(o.estimatedValue * o.probability / 100), 0))} forecast</p></div><Link href="/pipeline" className="text-xs text-brand-700 hover:underline">View →</Link></div>
           {stale.length > 0 ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-semibold text-amber-900">Needs a follow-up · {stale.length}</p><ul className="mt-2 space-y-1 text-xs text-amber-800">{stale.slice(0, 3).map((o) => <li key={o.id} className="truncate">{o.title} · {idr(o.estimatedValue)}</li>)}</ul></div> : <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800">No stale opportunities.</p>}
         </section>
 
-        <section className="card p-5">
+        <section className="card p-3 sm:p-5">
           <h2 className="mb-3 text-lg font-semibold text-slate-900">📝 Quick log</h2>
           <form action={addLog} className="space-y-2">
             <div className="flex gap-2"><select name="kind" aria-label="Log type" className="input !w-32"><option value="note">📒 Note</option><option value="meeting">👥 Meeting</option><option value="mom">📋 MoM</option><option value="accomplishment">🏆 Win</option><option value="blocker">🚧 Blocker</option><option value="decision">🧭 Decision</option></select><input name="title" placeholder="Short title" required className="input flex-1" /></div>
