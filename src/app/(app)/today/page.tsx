@@ -324,11 +324,14 @@ export default async function TodayPage() {
           {nextBibleReading && (
             <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">
-                {bibleReadingIsToday ? "📖 Today’s Bible reading" : "📖 Next Bible reading"}
+                {bibleReadingIsToday ? "📖 Today’s reading plan" : "📖 Next reading plan"}
                 {bibleReadingDone ? " · completed ✓" : ""}
               </p>
               <p className="mt-1 text-sm font-semibold text-slate-900">{nextBibleReading.passage}</p>
-              <p className="mt-1 line-clamp-2 text-xs text-slate-600">{nextBibleReading.verseText} · {nextBibleReading.verseReference}</p>
+              <div className="mt-2 rounded-lg bg-white/80 px-2.5 py-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">Verse to reflect on · {nextBibleReading.verseReference}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{nextBibleReading.verseText}</p>
+              </div>
               <Link href="/spiritual" className="mt-2 inline-block text-xs font-medium text-amber-800 hover:underline">Open reading &amp; reflection →</Link>
             </div>
           )}

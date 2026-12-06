@@ -85,6 +85,7 @@ export default function BibleReadingCard({ reading, currentUserId, compact = fal
       {open && (
         <div className="mt-3 space-y-3 border-t border-amber-100 pt-3">
           <blockquote className="rounded-lg bg-white/80 p-3 text-sm text-slate-700">
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-800">Verse to reflect on</p>
             <p>“{reading.verseText}”</p>
             <cite className="mt-1 block text-xs not-italic text-slate-500">{reading.verseReference}</cite>
           </blockquote>
