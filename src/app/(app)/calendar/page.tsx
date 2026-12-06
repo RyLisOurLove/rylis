@@ -5,13 +5,13 @@ import SharedCalendar from "./SharedCalendar";
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ date?: string; event?: string }> }) {
   const s = await requireSession();
   const params = await searchParams;
-  const people = await prisma.user.findMany({
-    select: { id: true, name: true, emoji: true },
-    orderBy: { name: "asc" },
-  });
+  const [people, songs] = await Promise.all([
+    prisma.user.findMany({ select: { id: true, name: true, emoji: true, loginId: true }, orderBy: { name: "asc" } }),
+    prisma.worshipSong.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } }),
+  ]);
   return (
     <div className="min-h-0 md:h-full">
-      <SharedCalendar people={people} meId={s.userId} initialDate={params.date} initialEventId={params.event} />
+      <SharedCalendar people={people} songs={songs} meId={s.userId} currentUserLoginId={s.loginId === "lisa" ? "lisa" : "ryan"} initialDate={params.date} initialEventId={params.event} />
     </div>
   );
 }

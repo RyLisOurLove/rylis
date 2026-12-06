@@ -17,7 +17,10 @@ export async function GET(req: Request) {
         include: {
           progress: {
             where: { userId: s.userId },
-            include: { user: { select: { id: true, name: true, emoji: true } } },
+            include: {
+              user: { select: { id: true, name: true, emoji: true } },
+              worshipSong: { select: { id: true, title: true } },
+            },
           },
         },
       },

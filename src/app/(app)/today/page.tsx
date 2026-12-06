@@ -121,7 +121,7 @@ export default async function TodayPage() {
   if (incomePct !== null && incomePct < monthProgress - 10)
     suggestions.push(`Revenue is behind: ${incomePct}% of target by day ${monthDay}/${monthLen}. Review the pipeline or look for a new opportunity.`);
   if (stale.length > 0) suggestions.push(`${stale.length} stale opportunities: ${stale.slice(0, 2).map(o => o.title).join(", ")}.`);
-  if (!devotionToday) suggestions.push("You have not logged quiet time today.");
+  if (!devotionToday) suggestions.push("You have not logged a daily devotion today.");
   if (bibleReadingIsToday && !bibleReadingDone) suggestions.push(`Today’s Bible reading: ${nextBibleReading.passage}. Open Spiritual to read and reflect.`);
   if (!journalToday && now.getHours() >= 19) suggestions.push("It is evening — consider journaling about today.");
   if (workoutsThisWeek < 2 && now.getDay() >= 4) suggestions.push(`You have logged ${workoutsThisWeek} workouts this week. Consider a short session.`);
@@ -205,7 +205,7 @@ export default async function TodayPage() {
       </header>
 
       <section className="order-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Link href="/spiritual" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">🙏 Spiritual</p><p className="mt-1 text-sm font-semibold text-slate-900">{devotionToday ? "Devotion logged today" : "Plan a quiet time"}</p></Link>
+        <Link href="/spiritual" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">🙏 Spiritual</p><p className="mt-1 text-sm font-semibold text-slate-900">{devotionToday ? "Devotion logged today" : "Plan a daily devotion"}</p></Link>
         <Link href="/mental" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">🧠 Mental</p><p className="mt-1 text-sm font-semibold text-slate-900">{journalToday ? `Journal · mood ${journalToday.moodScore}/10` : "Journal for two minutes"}</p></Link>
         <Link href="/fisik" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">💪 Physical</p><p className="mt-1 text-sm font-semibold text-slate-900">{workoutsThisWeek} workouts this week</p></Link>
         <Link href="/finansial" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">💰 Financial</p><p className="mt-1 text-sm font-semibold text-slate-900">Net {idr(income - expense)} this month</p></Link>

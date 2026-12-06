@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EventModal, { type EventDraft } from "./EventModal";
 import BibleReadingCard, { type BibleReading } from "../spiritual/BibleReadingCard";
 
-type Person = { id: string; name: string; emoji: string };
+type Person = { id: string; name: string; emoji: string; loginId?: string };
 type Attendee = { user: Person };
 type ApiEvent = {
   id: string;
@@ -44,7 +44,7 @@ function sameDay(a: Date, b: Date) { return a.toDateString() === b.toDateString(
 function minutes(d: Date) { return d.getHours()*60 + d.getMinutes(); }
 function fmtTime(d: Date) { return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
 
-export default function SharedCalendar({ people, meId, initialDate, initialEventId }: { people: Person[]; meId: string; initialDate?: string; initialEventId?: string }) {
+export default function SharedCalendar({ people, songs, meId, currentUserLoginId, initialDate, initialEventId }: { people: (Person & { loginId: string })[]; songs: { id: string; title: string }[]; meId: string; currentUserLoginId: "ryan" | "lisa"; initialDate?: string; initialEventId?: string }) {
   const [view, setView] = useState<View>("week");
   const [cursor, setCursor] = useState<Date>(() => startOfDay(initialDate ? new Date(`${initialDate}T12:00:00`) : new Date()));
   const [events, setEvents] = useState<ApiEvent[]>([]);
@@ -97,7 +97,7 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events]);
   useEffect(() => {
-    if ((view === "week" || view === "day") && gridRef.current) gridRef.current.scrollTop = 7 * HOUR_H;
+    if ((view === "week" || view === "day") && gridRef.current) gridRef.current.scrollTop = 48 + 28 + 7 * HOUR_H;
   }, [view]);
 
   const title = useMemo(() => {
@@ -218,7 +218,7 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
               <h2 className="text-lg font-semibold text-slate-900">🙏 Bible reading</h2>
               <button type="button" onClick={() => setReadingDialog(null)} className="text-slate-400 hover:text-slate-600" aria-label="Close">✕</button>
             </div>
-            <BibleReadingCard reading={readingDialog} currentUserId={meId} />
+            <BibleReadingCard reading={readingDialog} currentUserId={meId} currentUserLoginId={currentUserLoginId} family={people.map((person) => ({ ...person, loginId: person.loginId === "lisa" ? "lisa" : "ryan" }))} songs={songs} />
           </aside>
         </div>
       )}
@@ -255,14 +255,15 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
   const gridColumns = `64px repeat(${days.length}, minmax(0, 1fr))`;
 
   return (
-    <div className="card flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-hidden">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col" style={{ minWidth: gridMinWidth }}>
-      <div className="grid border-b border-slate-200" style={{ minWidth: gridMinWidth, gridTemplateColumns: gridColumns }}>
+    <div className="card flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div ref={gridRef} className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-full" style={{ minWidth: gridMinWidth }}>
+      <div className="sticky top-0 z-20 grid h-12 border-b border-slate-200 bg-white" style={{ gridTemplateColumns: gridColumns }}>
         <div className="border-r border-slate-200" />
         {days.map((d) => {
           const today = sameDay(d, now);
           return (
-            <div key={d.toISOString()} className="flex min-w-0 flex-col items-center justify-center border-r border-slate-200 px-2 py-1.5 text-center last:border-r-0">
+            <div key={d.toISOString()} className="flex min-w-0 flex-col items-center justify-center border-r border-slate-200 px-2 text-center last:border-r-0">
               <div className="w-full text-center text-[10px] font-semibold uppercase tracking-wide text-slate-500">{DOW[(d.getDay()+6)%7]}</div>
               <div className={`mx-auto mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-sm font-semibold ${today ? "bg-brand-600 text-white" : "text-slate-700"}`}>
                 {d.getDate()}
@@ -272,7 +273,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
         })}
       </div>
 
-      <div className="grid border-b border-slate-200 bg-slate-50/50" style={{ minWidth: gridMinWidth, gridTemplateColumns: gridColumns }}>
+      <div className="sticky top-12 z-10 grid min-h-7 border-b border-slate-200 bg-slate-50/95 backdrop-blur" style={{ gridTemplateColumns: gridColumns }}>
         <div className="flex items-center justify-center border-r border-slate-200 py-1 text-[9px] font-medium uppercase tracking-wide text-slate-500">All day</div>
         {days.map((d) => (
           <div key={d.toISOString()} onClick={() => onAddAllDay(d)} className="min-h-7 cursor-pointer space-y-0.5 border-r border-slate-200 p-1 last:border-r-0 hover:bg-slate-50">
@@ -288,8 +289,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
         ))}
       </div>
 
-      <div ref={gridRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="relative grid" style={{ minWidth: gridMinWidth, gridTemplateColumns: gridColumns }}>
+        <div className="relative grid" style={{ gridTemplateColumns: gridColumns }}>
           <div className="border-r border-slate-200">
             {Array.from({ length: 24 }, (_, h) => (
               <div key={h} style={{ height: HOUR_H }} className="relative border-b border-slate-100">

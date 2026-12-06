@@ -18,7 +18,7 @@ export default async function SpiritualPage() {
   const todayStart = jakartaDayStart(todayKey);
   const nextFortnight = jakartaDayStart(addDateKey(todayKey, 14));
 
-  const [myDevotions, altars, readings, completedReadingProgress] = await Promise.all([
+  const [myDevotions, altars, readings, completedReadingProgress, family, worshipSongs] = await Promise.all([
     prisma.devotion.findMany({
       where: { userId: s.userId },
       orderBy: { date: "desc" },
@@ -34,8 +34,11 @@ export default async function SpiritualPage() {
       orderBy: { date: "asc" },
       include: {
         progress: {
-          where: { userId: s.userId },
-          include: { user: { select: { id: true, name: true, emoji: true } } },
+          where: { OR: [{ userId: s.userId }, { isPrivate: false }] },
+          include: {
+            user: { select: { id: true, name: true, emoji: true } },
+            worshipSong: { select: { id: true, title: true } },
+          },
         },
       },
     }),
@@ -43,6 +46,8 @@ export default async function SpiritualPage() {
       where: { readingDay: { date: { lt: nextFortnight } }, doneAt: { not: null } },
       select: { readingDayId: true, doneAt: true, user: { select: { id: true, name: true, emoji: true } } },
     }),
+    prisma.user.findMany({ where: { loginId: { in: ["ryan", "lisa"] } }, select: { id: true, loginId: true, name: true, emoji: true } }),
+    prisma.worshipSong.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } }),
   ]);
   const completedByReading = new Map<string, { user: { id: string; name: string; emoji: string }; doneAt: string }[]>();
   for (const item of completedReadingProgress) {
@@ -51,7 +56,7 @@ export default async function SpiritualPage() {
       { user: item.user, doneAt: item.doneAt.toISOString() },
     ]);
   }
-  const firstMissedReading = readings.find((reading) => reading.date < todayStart && !reading.progress[0]?.doneAt);
+  const firstMissedReading = readings.find((reading) => reading.date < todayStart && !reading.progress.find((progress) => progress.userId === s.userId)?.doneAt);
   const initialReading = firstMissedReading
     ?? readings.find((reading) => reading.date.getTime() === todayStart.getTime())
     ?? readings.find((reading) => reading.date >= todayStart)
@@ -94,11 +99,7 @@ export default async function SpiritualPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-3xl font-bold text-slate-900">🙏 Spiritual</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          “Sebab itu bertekunlah … berdoalah setiap waktu” — Efesus 6:18. Track quiet time, family worship,
-          and our growth in faith together.
-        </p>
-        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-900"><span>📍</span> GMS · Yogyakarta <span className="text-amber-700/70">· Rooted in Scripture, centered on God</span></p>
+        <p className="mt-1 text-sm text-slate-600">Grow in faith through Scripture, reflection, and prayer.</p>
       </header>
 
       <section className="card border-amber-200 bg-gradient-to-br from-amber-50/70 to-white p-3 sm:p-4">
@@ -113,16 +114,19 @@ export default async function SpiritualPage() {
             completionSummary: completedByReading.get(reading.id) ?? [],
           }))}
           currentUserId={s.userId}
+          currentUserLoginId={s.loginId === "lisa" ? "lisa" : "ryan"}
           todayKey={todayKey}
           initialReadingId={initialReading?.id ?? null}
+          family={family.map((person) => ({ ...person, loginId: person.loginId === "lisa" ? "lisa" as const : "ryan" as const }))}
+          songs={worshipSongs}
         />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Saat Teduh form */}
         <section className="card p-5 lg:col-span-2">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">📖 Log quiet time</h2>
-          <form action={addDevotion} className="grid gap-3 sm:grid-cols-2">
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">📖 Daily devotion</h2>
+          <form action={addDevotion} className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="label">Date</label>
               <input type="date" name="date" defaultValue={toInputDate(new Date())} required className="input" />
@@ -131,23 +135,19 @@ export default async function SpiritualPage() {
               <label className="label">Passage</label>
               <input name="passage" required placeholder="Mazmur 23:1-6" className="input" />
             </div>
-            <div>
-              <label className="label">Bible translation</label>
-              <input name="version" defaultValue="TB" className="input" />
-            </div>
-            <div>
+            <div className="sm:col-span-1">
               <label className="label">Mood</label>
               <input name="mood" placeholder="🔥 / 😊 / 😔" className="input" />
             </div>
-            <div className="sm:col-span-2">
-              <label className="label">Insight / What stood out to you?</label>
-              <textarea name="insight" required rows={3} className="input" />
+            <div className="sm:col-span-3">
+              <label className="label">Insight <span className="font-normal text-slate-400">· optional</span></label>
+              <textarea name="insight" rows={3} className="input" />
             </div>
-            <div className="sm:col-span-2">
-              <label className="label">Prayer</label>
+            <div className="sm:col-span-3">
+              <label className="label">Prayer <span className="font-normal text-slate-400">· optional</span></label>
               <textarea name="prayer" rows={2} className="input" />
             </div>
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-3">
               <button className="btn-primary">Save devotion</button>
             </div>
           </form>
@@ -169,7 +169,7 @@ export default async function SpiritualPage() {
 
       {/* History */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">Recent quiet time · {s.name}</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">Recent daily devotions · {s.name}</h2>
         {myDevotions.length === 0 ? (
           <p className="text-sm text-slate-500">No entries yet. Start whenever you are ready.</p>
         ) : (

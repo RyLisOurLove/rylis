@@ -12,7 +12,6 @@ const GROUPS: NavGroup[] = [
     id: "pillars",
     label: "Our Pillars",
     items: [
-      { href: "/calendar", label: "Calendar", emoji: "📆" },
       { href: "/spiritual", label: "Spiritual", emoji: "🙏" },
       { href: "/mental", label: "Mental", emoji: "🧠" },
       { href: "/fisik", label: "Physical", emoji: "💪" },
@@ -71,12 +70,14 @@ export default function Sidebar({ user }: { user: { name: string; emoji: string 
           <span className="text-2xl">💞</span>
           <span className="text-xl font-bold tracking-tight text-slate-900">RyLis</span>
         </Link>
-        <p className="mt-1 text-[11px] text-slate-500">Ryan &amp; Lisa</p>
       </div>
 
       <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4 text-sm">
         <Link href="/today" className={`mb-4 flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition ${active("/today") || pathname === "/" ? "bg-brand-100 text-brand-700" : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"}`}>
           <span>🏠</span><span>Home</span>
+        </Link>
+        <Link href="/calendar" className={`mb-4 flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition ${active("/calendar") ? "bg-brand-100 text-brand-700" : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"}`}>
+          <span>📆</span><span>Calendar</span>
         </Link>
         {GROUPS.map((group) => {
           const isCollapsed = ready && !!collapsed[group.id];

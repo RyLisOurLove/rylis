@@ -47,8 +47,9 @@ export default function MobileNav({ user }: { user: { name: string; emoji: strin
         </div>
         <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-5 text-sm">
           <Link href="/today" className={`mb-3 flex items-center gap-3 rounded-lg px-3 py-2.5 ${active("/today") ? "bg-brand-100 text-brand-700" : "text-slate-700"}`}>🏠 <span className="font-medium">Home</span></Link>
+          <Link href="/calendar" className={`mb-3 flex items-center gap-3 rounded-lg px-3 py-2.5 ${active("/calendar") ? "bg-brand-100 text-brand-700" : "text-slate-700"}`}>📆 <span className="font-medium">Calendar</span></Link>
           {[
-            { title: "Our Pillars", items: NAV.slice(1, 6) },
+            { title: "Our Pillars", items: NAV.slice(2, 6) },
             { title: "Productivity", items: NAV.slice(6, 9) },
             { title: "Vault", items: NAV.slice(9) },
           ].map((group) => (
