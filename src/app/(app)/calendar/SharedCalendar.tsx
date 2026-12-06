@@ -156,9 +156,7 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
           <button type="button" onClick={() => setSidebarVisible((visible) => !visible)} aria-label={sidebarVisible ? "Hide activity list" : "Show activity list"} title={sidebarVisible ? "Hide activity list" : "Show activity list"} aria-pressed={sidebarVisible} className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${sidebarVisible ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d={sidebarVisible ? "M8 3v14M5 6h1M5 9h1M5 12h1" : "M6 3v14"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
           </button>
-          <button type="button" onClick={() => setCursor(startOfDay(new Date()))} aria-label="Go to today" title="Today" className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none"><rect x="3" y="4.5" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d="M6.5 2.5v4M13.5 2.5v4M3 8h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/><circle cx="10" cy="12" r="1.5" fill="currentColor"/></svg>
-          </button>
+          <button type="button" onClick={() => setCursor(startOfDay(new Date()))} className="btn-ghost h-9 !px-3 !py-1.5 !text-xs">Today</button>
           <div className="flex h-9 overflow-hidden rounded-lg border border-slate-200 bg-white">
             <button aria-label="Previous period" title="Previous period" onClick={() => navigate(-1)} className="w-9 text-lg text-slate-600 transition hover:bg-slate-50">‹</button>
             <button aria-label="Next period" title="Next period" onClick={() => navigate(1)} className="w-9 border-l border-slate-200 text-lg text-slate-600 transition hover:bg-slate-50">›</button>
@@ -170,7 +168,6 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
               </button>
             ))}
           </div>
-          <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary flex h-9 items-center gap-1.5 !px-3 !py-1.5 !text-xs"><span className="text-base leading-none">＋</span><span>Activity</span></button>
           <div className="mx-0.5 hidden h-6 w-px bg-slate-200 sm:block" />
           {CATEGORY_KEYS.map((key) => {
             const meta = CATEGORY_META[key];
@@ -183,6 +180,7 @@ export default function SharedCalendar({ people, meId, initialDate, initialEvent
               </button>
             );
           })}
+          <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary ml-auto flex h-9 items-center gap-1.5 !px-3 !py-1.5 !text-xs"><span className="text-base leading-none">＋</span><span>Activity</span></button>
         </div>
       </div>
 
@@ -249,10 +247,12 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
 }) {
   const allDay = (d: Date) => events.filter((e) => e.allDay && eventCoversDay(e, d));
   const timed = (d: Date) => events.filter((e) => !e.allDay && sameDay(new Date(e.startAt), d));
+  const gridMinWidth = days.length === 1 ? 360 : 840;
 
   return (
-    <div className="card flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="grid border-b border-slate-200" style={{ gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
+    <div className="card flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col" style={{ minWidth: gridMinWidth }}>
+      <div className="grid border-b border-slate-200" style={{ minWidth: gridMinWidth, gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
         <div className="border-r border-slate-200" />
         {days.map((d) => {
           const today = sameDay(d, now);
@@ -267,7 +267,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
         })}
       </div>
 
-      <div className="grid border-b border-slate-200 bg-slate-50/50" style={{ gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
+      <div className="grid border-b border-slate-200 bg-slate-50/50" style={{ minWidth: gridMinWidth, gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
         <div className="flex items-center justify-center border-r border-slate-200 py-1 text-[9px] font-medium uppercase tracking-wide text-slate-500">All day</div>
         {days.map((d) => (
           <div key={d.toISOString()} onClick={() => onAddAllDay(d)} className="min-h-7 cursor-pointer space-y-0.5 border-r border-slate-200 p-1 last:border-r-0 hover:bg-slate-50">
@@ -284,7 +284,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
       </div>
 
       <div ref={gridRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="relative grid min-w-[720px]" style={{ gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
+        <div className="relative grid" style={{ minWidth: gridMinWidth, gridTemplateColumns: `64px repeat(${days.length},minmax(0,1fr))` }}>
           <div className="border-r border-slate-200">
             {Array.from({ length: 24 }, (_, h) => (
               <div key={h} style={{ height: HOUR_H }} className="relative border-b border-slate-100">
@@ -326,6 +326,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
             );
           })}
         </div>
+      </div>
       </div>
     </div>
   );
