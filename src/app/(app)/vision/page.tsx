@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { parseDriveUrl, listDriveFolderMedia } from "@/lib/drive";
@@ -20,6 +20,7 @@ export default async function VisionPage({
 
   async function addVision(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await requireSession();
     const driveUrl = String(formData.get("driveUrl") || "") || null;
     const boardImageData = String(formData.get("boardImageData") || "") || null;
@@ -60,6 +61,7 @@ export default async function VisionPage({
 
   async function updateVision(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await requireSession();
     const id = String(formData.get("id") || "");
     const imageData = String(formData.get("boardImageData") || "");
@@ -76,6 +78,7 @@ export default async function VisionPage({
 
   async function refreshVision(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await requireSession();
     const id = String(formData.get("id"));
     const v = await prisma.vision.findUnique({ where: { id } });
@@ -98,11 +101,13 @@ export default async function VisionPage({
 
   async function delVision(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.vision.delete({ where: { id: String(formData.get("id")) } });
     revalidatePath("/vision");
   }
   async function togglePin(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const id = String(formData.get("id"));
     const v = await prisma.vision.findUnique({ where: { id } });
     if (v) await prisma.vision.update({ where: { id }, data: { pinned: !v.pinned } });
@@ -111,6 +116,7 @@ export default async function VisionPage({
 
   async function addWish(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await requireSession();
     await prisma.wish.create({
       data: {
@@ -126,6 +132,7 @@ export default async function VisionPage({
   }
   async function toggleWish(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const id = String(formData.get("id"));
     const w = await prisma.wish.findUnique({ where: { id } });
     if (w) {
@@ -138,6 +145,7 @@ export default async function VisionPage({
   }
   async function delWish(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.wish.delete({ where: { id: String(formData.get("id")) } });
     revalidatePath("/vision");
   }

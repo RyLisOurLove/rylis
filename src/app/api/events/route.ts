@@ -41,7 +41,7 @@ export async function GET(req: Request) {
     const day = event.bibleReadingDay!;
     const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(day.date);
     const dateKey = `${parts.find((part) => part.type === "year")?.value}-${parts.find((part) => part.type === "month")?.value}-${parts.find((part) => part.type === "day")?.value}`;
-    event.title = `📖 Bible reading · ${day.passage}`;
+    event.title = `Bible reading · ${day.passage}`;
     event.description = `${day.verseReference}: ${day.verseText}`;
     event.startAt = new Date(`${dateKey}T07:00:00+07:00`);
     event.endAt = null;
@@ -69,7 +69,7 @@ export async function GET(req: Request) {
         importantDate: { id: date.id, kind: date.kind, year: date.year, occurrenceYear: year, visibility: date.visibility, notes: date.notes, displayDetail: detail },
         title: date.title,
         description: detail || null,
-        category: date.kind === "birthday" ? "birthday" : "lainnya",
+        category: date.kind === "birthday" ? "birthday" : date.kind === "anniversary" ? "anniversary" : "lainnya",
         allDay: true,
         startAt: startAt.toISOString(),
         endAt: startAt.toISOString(),
@@ -133,6 +133,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const s = await getSession();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (s.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const b = await req.json();
   if (!b.title || !b.startAt) return NextResponse.json({ error: "title & startAt required" }, { status: 400 });
   const e = await prisma.event.create({

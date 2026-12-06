@@ -82,7 +82,7 @@ export default function EventModal({
             <label className="label">Category</label>
             <select className="input" value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}>
               {Object.entries(CATEGORY_META).map(([k, m]) => (
-                <option key={k} value={k}>{m.emoji} {m.label}</option>
+                <option key={k} value={k}>{m.label}</option>
               ))}
             </select>
           </div>

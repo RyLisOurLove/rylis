@@ -40,13 +40,14 @@ function markedAtLabel(iso: string) {
   return new Date(iso).toLocaleString("en-US", { timeZone: "Asia/Jakarta", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export default function BibleReadingCard({ reading, currentUserId, currentUserLoginId, family, songs: initialSongs, onCompletionChange }: {
+export default function BibleReadingCard({ reading, currentUserId, currentUserLoginId, family, songs: initialSongs, onCompletionChange, readOnly = false }: {
   reading: BibleReading;
   currentUserId: string;
   currentUserLoginId: "ryan" | "lisa";
   family: FamilyPerson[];
   songs: WorshipSong[];
   onCompletionChange?: (done: boolean) => void;
+  readOnly?: boolean;
 }) {
   const mine = reading.progress.find((progress) => progress.user.id === currentUserId);
   const [notes, setNotes] = useState(mine?.notes || mine?.reflection || "");
@@ -122,8 +123,8 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
   return (
     <article className="space-y-3 p-1">
       <div className="flex items-start gap-3">
-        <button type="button" aria-label={checked ? "Change or remove reading completion" : "Mark reading complete"} aria-pressed={checked} onClick={() => setCompletionOpen((open) => !open)}
-          className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${checked ? "border-emerald-600 bg-emerald-600 text-white" : "border-amber-500 bg-white text-amber-700"}`}>{checked ? "✓" : ""}</button>
+        {readOnly ? <span aria-label={checked ? "Completed" : "Not completed"} className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${checked ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white text-slate-400"}`}>{checked ? "✓" : ""}</span> : <button type="button" aria-label={checked ? "Change or remove reading completion" : "Mark reading complete"} aria-pressed={checked} onClick={() => setCompletionOpen((open) => !open)}
+          className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${checked ? "border-emerald-600 bg-emerald-600 text-white" : "border-amber-500 bg-white text-amber-700"}`}>{checked ? "✓" : ""}</button>}
         <div className="min-w-0 flex-1 text-left">
           <p className="text-[10px] text-slate-500">Day {reading.dayNumber} · {dateLabel(reading.date)}</p>
           <h3 className="text-base font-semibold text-slate-900">{reading.passage}</h3>
@@ -135,7 +136,7 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
         </div>
       </div>
 
-      {completionOpen && <section className="ml-9 space-y-2 rounded-lg bg-slate-50 p-2.5">
+      {!readOnly && completionOpen && <section className="ml-9 space-y-2 rounded-lg bg-slate-50 p-2.5">
         <fieldset>
           <legend className="mb-1.5 text-xs font-medium text-slate-700">Mark as read for</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -149,14 +150,22 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
         <div className="flex items-center justify-between gap-2"><p className="text-[11px] text-slate-500">{error}</p><button type="button" onClick={() => void saveCompletion()} disabled={busy} className="btn-primary !px-3 !py-1.5 !text-xs">Save</button></div>
       </section>}
 
-      <ReflectionActions active={activePanel} onSelect={setActivePanel} onSave={() => void saveReflection()} busy={busy} saved={saved} />
+      {!readOnly && <ReflectionActions active={activePanel} onSelect={setActivePanel} onSave={() => void saveReflection()} busy={busy} saved={saved} />}
 
-      {activePanel && <section className="ml-9 space-y-2">
+      {!readOnly && activePanel && <section className="ml-9 space-y-2">
         {activePanel === "insight" && <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} className="input" placeholder="What stood out to you? (optional)" />}
         {activePanel === "prayer" && <textarea value={prayer} onChange={(event) => setPrayer(event.target.value)} rows={3} className="input" placeholder="Prayer (optional)" />}
         {activePanel === "action" && <textarea value={actionToDo} onChange={(event) => setActionToDo(event.target.value)} rows={2} className="input" placeholder="One action to carry into today (optional)" />}
         {activePanel === "worship" && <WorshipPicker songs={initialSongs} value={worshipEntries} onChange={setWorshipEntries} />}
         {activePanel !== "worship" && <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} /> Private · only me</label>}
+      </section>}
+
+      {readOnly && <section className="ml-9 space-y-2 border-t border-slate-100 pt-2">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Read-only preview</p>
+        {notes && <p className="whitespace-pre-wrap text-xs text-slate-700"><span className="font-medium">Insight · </span>{notes}</p>}
+        {prayer && <p className="whitespace-pre-wrap text-xs text-slate-700"><span className="font-medium">Prayer · </span>{prayer}</p>}
+        {actionToDo && <p className="whitespace-pre-wrap text-xs text-slate-700"><span className="font-medium">Action · </span>{actionToDo}</p>}
+        {worshipEntries.filter((entry) => entry.songId).map((entry) => <p key={`${entry.songId}-${entry.key}`} className="text-xs text-slate-700">Worship · {initialSongs.find((song) => song.id === entry.songId)?.title} · {entry.key}</p>)}
       </section>}
 
       {publicReflections.length > 0 && <div className="ml-9 border-t border-slate-100 pt-2">
@@ -170,7 +179,7 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
         {sharedWorshipEntries.map((entry) => <p key={entry.id}>🎵 {entry.user.emoji} {entry.user.name} · {entry.song.title} · {entry.key}</p>)}
       </div>}
 
-      {(error || saved) && <p role="status" className="ml-9 text-xs text-slate-500">{error || "Saved"}</p>}
+      {!readOnly && (error || saved) && <p role="status" className="ml-9 text-xs text-slate-500">{error || "Saved"}</p>}
     </article>
   );
 }

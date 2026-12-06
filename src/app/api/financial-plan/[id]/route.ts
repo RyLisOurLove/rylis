@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (session.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const { id } = await context.params;
   const body = await request.json().catch(() => ({}));
   const amount = Number(body.amount);
@@ -46,6 +47,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (session.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const { id } = await context.params;
   const type = new URL(request.url).searchParams.get("type");
   if (type === "cashflow") await prisma.fixedCashflowItem.delete({ where: { id } });

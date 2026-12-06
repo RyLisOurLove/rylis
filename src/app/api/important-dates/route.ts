@@ -29,6 +29,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (session.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const body = await request.json().catch(() => ({}));
 
   if (body.action === "add-starter-dates") {

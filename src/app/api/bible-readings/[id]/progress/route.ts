@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (session.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
 
   const { id } = await ctx.params;
   const reading = await prisma.bibleReadingDay.findUnique({ where: { id }, select: { id: true } });

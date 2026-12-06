@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (session.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const { id } = await context.params;
   const existing = await prisma.importantDate.findUnique({ where: { id } });
   if (!existing) return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -19,6 +20,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (session.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const { id } = await context.params;
   const existing = await prisma.importantDate.findUnique({ where: { id } });
   if (!existing) return NextResponse.json({ error: "not_found" }, { status: 404 });

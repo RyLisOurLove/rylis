@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 
 type Entry = {
   id: string; label: string; username: string; password: string;
@@ -52,8 +53,8 @@ export default function VaultList({ entries, onDelete }: {
                   onCopy={() => copy(e.password, e.id+"p")}
                   copied={copied === e.id+"p"}
                   right={
-                    <button onClick={() => setReveal({ ...reveal, [e.id]: !shown })} className="text-xs text-slate-500 hover:text-slate-800">
-                      {shown ? "Hide" : "Show"}
+                    <button type="button" aria-label={shown ? "Hide password" : "Show password"} title={shown ? "Hide password" : "Show password"} aria-pressed={!!shown} onClick={() => setReveal({ ...reveal, [e.id]: !shown })} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-slate-800">
+                      <Icon name={shown ? "eyeOff" : "eye"} size={17} />
                     </button>
                   }
                 />

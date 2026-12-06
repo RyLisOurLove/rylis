@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { fmtDate, toInputDate } from "@/lib/fmt";
 import { revalidatePath } from "next/cache";
@@ -21,6 +21,7 @@ export default async function FisikPage() {
 
   async function addLog(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     await prisma.workoutLog.create({
       data: {
@@ -36,6 +37,7 @@ export default async function FisikPage() {
   }
   async function addGoal(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.fitnessGoal.create({
       data: {
         ownerName: String(formData.get("ownerName")),
@@ -49,6 +51,7 @@ export default async function FisikPage() {
   }
   async function toggleGoal(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const id = String(formData.get("id"));
     const g = await prisma.fitnessGoal.findUnique({ where: { id } });
     if (g) await prisma.fitnessGoal.update({ where: { id }, data: { done: !g.done, progress: !g.done ? 100 : g.progress } });
@@ -59,9 +62,6 @@ export default async function FisikPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-3xl font-bold text-slate-900">💪 Physical</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          A healthy body supports a healthy mind. Track workouts, milestones, and shared goals.
-        </p>
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { jakartaDateKey, jakartaDayStart } from "@/lib/bibleDates";
 import { revalidatePath } from "next/cache";
@@ -95,6 +95,7 @@ export default async function SpiritualPage() {
 
   async function addDevotion(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     await prisma.devotion.create({
       data: {
@@ -115,6 +116,7 @@ export default async function SpiritualPage() {
 
   async function addAltar(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     await prisma.familyAltar.create({
       data: {

@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
@@ -8,6 +8,7 @@ export default async function BoardGamesPage() {
 
   async function add(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.boardGame.create({
       data: {
         title: String(formData.get("title")),
@@ -21,6 +22,7 @@ export default async function BoardGamesPage() {
   }
   async function del(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.boardGame.delete({ where: { id: String(formData.get("id")) } });
     revalidatePath("/boardgames");
   }

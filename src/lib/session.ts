@@ -32,6 +32,7 @@ export async function createSession(userId: string) {
 export async function destroySession() {
   const jar = await cookies();
   jar.delete(COOKIE);
+  jar.delete(VIEW_AS_COOKIE);
 }
 
 export async function getSession() {
@@ -65,4 +66,10 @@ export async function requireSession() {
   const s = await getSession();
   if (!s) redirect("/login");
   return s;
+}
+
+export async function requireEditableSession() {
+  const session = await requireSession();
+  if (session.isImpersonating) redirect("/today?readonly=1");
+  return session;
 }

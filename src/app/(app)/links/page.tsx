@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { fmtDate } from "@/lib/fmt";
@@ -13,6 +13,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
   const account = await prisma.user.findUnique({ where: { id: session.userId }, select: { vaultPinHash: true } });
   async function unlock(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     const result = await unlockPrivateArea(current.userId, String(formData.get("pin") || ""));
     if (result !== "ok") redirect(`/links?error=${result}`);
@@ -20,6 +21,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
   }
   async function relock() {
     "use server";
+    await requireEditableSession();
     await clearPrivateAccess();
     revalidatePath("/links");
   }
@@ -30,6 +32,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
   const grouped = links.reduce<Record<string, typeof links>>((acc, link) => { (acc[link.category] ||= []).push(link); return acc; }, {});
   async function add(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     if (!(await canUsePrivateArea(current.userId))) redirect("/links?error=locked");
     await prisma.importantLink.create({ data: {
@@ -40,6 +43,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
   }
   async function del(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     if (!(await canUsePrivateArea(current.userId))) redirect("/links?error=locked");
     await prisma.importantLink.delete({ where: { id: String(formData.get("id")) } });

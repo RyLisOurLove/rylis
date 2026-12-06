@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { idr } from "@/lib/fmt";
@@ -131,6 +131,7 @@ export default async function TodayPage() {
 
   async function setPriorities(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     const key = jakartaDateKey();
     const today = jakartaDayStart(key);
@@ -149,6 +150,7 @@ export default async function TodayPage() {
 
   async function togglePriority(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     const id = String(formData.get("id"));
     const p = await prisma.priority.findFirst({ where: { id, userId: ss.userId } });
@@ -163,6 +165,7 @@ export default async function TodayPage() {
 
   async function removePriority(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     await prisma.priority.deleteMany({ where: { id: String(formData.get("id")), userId: ss.userId } });
     revalidatePath("/today");
@@ -170,6 +173,7 @@ export default async function TodayPage() {
 
   async function addLog(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     await prisma.dailyLog.create({
       data: {

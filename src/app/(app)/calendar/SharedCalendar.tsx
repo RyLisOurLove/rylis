@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EventModal, { type EventDraft } from "./EventModal";
 import BibleReadingCard, { type BibleReading } from "../spiritual/BibleReadingCard";
 import ImportantDatesManager from "./ImportantDatesManager";
+import Icon, { type IconName } from "@/components/Icon";
 
 type Person = { id: string; name: string; emoji: string; loginId?: string };
 type Attendee = { user: Person };
@@ -25,13 +26,14 @@ type ApiEvent = {
 
 type View = "day" | "week" | "month";
 
-export const CATEGORY_META: Record<string, { emoji: string; block: string; dot: string; label: string }> = {
-  spiritual: { emoji: "🙏", label: "Spiritual", block: "bg-amber-100 text-amber-800 ring-amber-200", dot: "bg-amber-500" },
-  mental: { emoji: "🧠", label: "Mental", block: "bg-sky-100 text-sky-800 ring-sky-200", dot: "bg-sky-500" },
-  fisik: { emoji: "💪", label: "Physical", block: "bg-emerald-100 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
-  finansial: { emoji: "💰", label: "Financial", block: "bg-violet-100 text-violet-800 ring-violet-200", dot: "bg-violet-500" },
-  lainnya: { emoji: "✨", label: "Other", block: "bg-slate-100 text-slate-700 ring-slate-300", dot: "bg-slate-500" },
-  birthday: { emoji: "🎂", label: "Birthday", block: "bg-rose-100 text-rose-800 ring-rose-200", dot: "bg-rose-500" },
+export const CATEGORY_META: Record<string, { icon: IconName; block: string; dot: string; label: string }> = {
+  spiritual: { icon: "book", label: "Spiritual", block: "bg-amber-100 text-amber-800 ring-amber-200", dot: "bg-amber-500" },
+  mental: { icon: "brain", label: "Mental", block: "bg-sky-100 text-sky-800 ring-sky-200", dot: "bg-sky-500" },
+  fisik: { icon: "dumbbell", label: "Physical", block: "bg-emerald-100 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
+  finansial: { icon: "wallet", label: "Financial", block: "bg-violet-100 text-violet-800 ring-violet-200", dot: "bg-violet-500" },
+  lainnya: { icon: "sparkles", label: "Other", block: "bg-slate-100 text-slate-700 ring-slate-300", dot: "bg-slate-500" },
+  birthday: { icon: "cake", label: "Birthday", block: "bg-rose-100 text-rose-800 ring-rose-200", dot: "bg-rose-500" },
+  anniversary: { icon: "anniversary", label: "Anniversary", block: "bg-brand-100 text-brand-800 ring-brand-300", dot: "bg-brand-500" },
 };
 const CATEGORY_KEYS = Object.keys(CATEGORY_META);
 const categoryKey = (value: string) => CATEGORY_META[value] ? value : "lainnya";
@@ -94,6 +96,28 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
   const reloadEvents = useCallback(() => { void reload(); }, [reload]);
 
   useEffect(() => { reload(); }, [reload]);
+  const starterSeedAttempted = useRef(false);
+  useEffect(() => {
+    if (!canSeedStarterDates || starterSeedAttempted.current) return;
+    starterSeedAttempted.current = true;
+    const marker = "rylis_calendar_seeded_v1";
+    try { if (localStorage.getItem(marker) === "true") return; } catch {}
+
+    void (async () => {
+      const [datesResponse, eventsResponse] = await Promise.all([
+        fetch("/api/important-dates", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "add-starter-dates" }),
+        }),
+        fetch("/api/events/seed", { method: "POST" }),
+      ]);
+      if (datesResponse.ok && eventsResponse.ok) {
+        try { localStorage.setItem(marker, "true"); } catch {}
+        void reload();
+      }
+    })().catch(() => {});
+  }, [canSeedStarterDates, reload]);
   useEffect(() => {
     if (!pendingEventId.current || events.length === 0) return;
     const match = events.find((event) => event.id === pendingEventId.current);
@@ -104,7 +128,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events]);
   useEffect(() => {
-    if ((view === "week" || view === "day") && gridRef.current) gridRef.current.scrollTop = 48 + 28 + 7 * HOUR_H;
+    if ((view === "week" || view === "day") && gridRef.current) gridRef.current.scrollTop = 48 + 28 + 6.5 * HOUR_H;
   }, [view]);
 
   const title = useMemo(() => {
@@ -124,6 +148,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
   }
 
   function openNew(at: Date, allDay = false) {
+    if (readOnly) return;
     setDraft({
       title: "",
       description: "",
@@ -147,6 +172,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
       return;
     }
     if (ev.importantDate) { setImportantDateDialog({ ...ev.importantDate, title: ev.title }); return; }
+    if (readOnly) return;
     setDraft({
       id: ev.id,
       title: ev.title,
@@ -162,7 +188,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
   }
 
   return (
-    <div className="flex h-[calc(100dvh-11rem)] min-h-[30rem] flex-col gap-2 sm:gap-3 md:h-[calc(100dvh-6rem)] md:min-h-0">
+    <div className="flex h-[calc(100dvh-14.5rem)] min-h-0 flex-col gap-2 sm:gap-3 md:h-full md:min-h-0">
       <div className="flex shrink-0 flex-col gap-1.5 sm:gap-2">
         <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -191,12 +217,12 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
               <button key={key} type="button" aria-pressed={active}
                 onClick={() => setVisibleCategories((v) => ({ ...v, [key]: !v[key] }))}
                 className={`flex h-8 items-center gap-1 rounded-full border px-2.5 text-xs transition ${active ? `${meta.block} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-400 opacity-70"}`}>
-                <span>{meta.emoji}</span><span>{meta.label}</span>
+                <Icon name={meta.icon} size={15} /><span>{meta.label}</span>
               </button>
             );
           })}
           </div>
-          <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary ml-auto flex h-9 items-center gap-1.5 !px-3 !py-1.5 !text-xs"><span className="text-base leading-none">＋</span><span>Activity</span></button>
+          {!readOnly && <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary ml-auto flex h-9 items-center gap-1.5 !px-3 !py-1.5 !text-xs"><span className="text-base leading-none">＋</span><span>Activity</span></button>}
         </div>
       </div>
 
@@ -226,7 +252,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
           </div>
       </div>
 
-      {draft && (
+      {draft && !readOnly && (
         <EventModal
           draft={draft}
           people={people}
@@ -241,7 +267,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
               <h2 className="text-lg font-semibold text-slate-900">🙏 Bible reading</h2>
               <button type="button" onClick={() => setReadingDialog(null)} className="text-slate-400 hover:text-slate-600" aria-label="Close">✕</button>
             </div>
-            <BibleReadingCard reading={readingDialog} currentUserId={meId} currentUserLoginId={currentUserLoginId} family={people.map((person) => ({ ...person, loginId: person.loginId === "lisa" ? "lisa" : "ryan" }))} songs={songs} />
+            <BibleReadingCard reading={readingDialog} currentUserId={meId} currentUserLoginId={currentUserLoginId} family={people.map((person) => ({ ...person, loginId: person.loginId === "lisa" ? "lisa" : "ryan" }))} songs={songs} readOnly={readOnly} />
           </aside>
         </div>
       )}
@@ -252,14 +278,14 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
 function ActivityList({ events, onOpen }: { events: ApiEvent[]; onOpen: (event: ApiEvent) => void }) {
   const sorted = [...events].sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
   return (
-    <div className="card p-3">
+    <div className="card flex min-h-0 flex-1 flex-col p-3">
       <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Activities</p>
-      {sorted.length === 0 ? <p className="text-xs text-slate-500">No activities in this view.</p> : <ul className="max-h-96 space-y-1 overflow-y-auto">
+      {sorted.length === 0 ? <p className="text-xs text-slate-500">No activities in this view.</p> : <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
         {sorted.map((event) => {
           const meta = categoryMeta(event.category);
           const when = new Date(event.startAt);
           return <li key={event.id}><button onClick={() => onOpen(event)} className="flex w-full items-start gap-2 rounded-lg px-1.5 py-2 text-left hover:bg-slate-50">
-            <span className="mt-0.5">{meta.emoji}</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-800">{event.title}</span><span className="block text-[10px] text-slate-500">{when.toLocaleDateString("en-US", { month: "short", day: "numeric" })}{!event.allDay && ` · ${fmtTime(when)}`}</span></span>
+            <span className="mt-0.5"><Icon name={meta.icon} size={16} /></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-800">{event.title}</span><span className="block text-[10px] text-slate-500">{when.toLocaleDateString("en-US", { month: "short", day: "numeric" })}{!event.allDay && ` · ${fmtTime(when)}`}</span></span>
           </button></li>;
         })}
       </ul>}
@@ -304,7 +330,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
               const m = categoryMeta(e.category);
               return (
                 <button key={e.id} onClick={(ev) => { ev.stopPropagation(); onOpen(e); }} className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] ring-1 ring-inset ${m.block}`}>
-                  {m.emoji} {e.title}
+                  <Icon name={m.icon} size={13} className="inline" /> {e.title}
                 </button>
               );
             })}
@@ -343,7 +369,7 @@ function TimeGrid({ gridRef, days, events, now, onAddSlot, onAddAllDay, onOpen }
                   return (
                     <button key={e.id} onClick={() => onOpen(e)} style={{ top, height }}
                       className={`absolute left-0.5 right-0.5 z-[5] overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight ring-1 ring-inset ${m.block}`}>
-                      <span className="block truncate font-medium">{m.emoji} {e.title}</span>
+                      <span className="block truncate font-medium"><Icon name={m.icon} size={13} className="mr-1 inline" />{e.title}</span>
                       <span className="block truncate opacity-80">
                         {fmtTime(s)}{e.location ? ` · ${e.location}` : ""}
                       </span>

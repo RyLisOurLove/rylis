@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { fmtDate, idr, monthKey, toInputDate } from "@/lib/fmt";
 import { revalidatePath } from "next/cache";
@@ -29,6 +29,7 @@ export default async function LegacyFinancialTracking() {
 
   async function addTxn(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     await prisma.transaction.create({
       data: {
@@ -45,6 +46,7 @@ export default async function LegacyFinancialTracking() {
   }
   async function addBudget(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const month = String(formData.get("month"));
     const category = String(formData.get("category"));
     const limit = Number(formData.get("limit"));
@@ -57,11 +59,13 @@ export default async function LegacyFinancialTracking() {
   }
   async function delBudget(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.budget.delete({ where: { id: String(formData.get("id")) } });
     revalidatePath("/finansial");
   }
   async function addGoal(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.financialGoal.create({
       data: {
         title: String(formData.get("title")),
@@ -75,6 +79,7 @@ export default async function LegacyFinancialTracking() {
   }
   async function updateGoal(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.financialGoal.update({
       where: { id: String(formData.get("id")) },
       data: { currentAmt: Number(formData.get("currentAmt")) },

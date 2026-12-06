@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -23,6 +23,7 @@ export default async function AgentPage() {
 
   async function createToken(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     if (ss.loginId !== "ryan") redirect("/account");
     const label = String(formData.get("label") || "Untitled");
@@ -37,6 +38,7 @@ export default async function AgentPage() {
   }
   async function revokeToken(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const ss = await requireSession();
     if (ss.loginId !== "ryan") redirect("/account");
     const id = String(formData.get("id"));

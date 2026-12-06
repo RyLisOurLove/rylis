@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const s = await getSession();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (s.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const { id } = await ctx.params;
   const b = await req.json();
   const existing = await prisma.event.findUnique({ where: { id }, select: { sourceKey: true, visibility: true } });
@@ -39,6 +40,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const s = await getSession();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (s.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const { id } = await ctx.params;
   const existing = await prisma.event.findUnique({ where: { id }, select: { sourceKey: true, visibility: true } });
   if (!existing) return NextResponse.json({ error: "event not found" }, { status: 404 });

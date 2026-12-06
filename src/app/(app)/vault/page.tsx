@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import VaultList from "./VaultList";
 import PrivateAccessGate from "../PrivateAccessGate";
 import { canUsePrivateArea, unlockPrivateArea } from "@/lib/privateAccess";
 import { clearPrivateAccess } from "@/lib/vaultAccess";
+import PasswordInput from "@/components/PasswordInput";
 
 export default async function VaultPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const session = await requireSession();
@@ -14,6 +15,7 @@ export default async function VaultPage({ searchParams }: { searchParams: Promis
 
   async function unlock(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     const result = await unlockPrivateArea(current.userId, String(formData.get("pin") || ""));
     if (result !== "ok") redirect(`/vault?error=${result}`);
@@ -21,6 +23,7 @@ export default async function VaultPage({ searchParams }: { searchParams: Promis
   }
   async function relock() {
     "use server";
+    await requireEditableSession();
     await clearPrivateAccess();
     revalidatePath("/vault");
   }
@@ -31,6 +34,7 @@ export default async function VaultPage({ searchParams }: { searchParams: Promis
   const entries = await prisma.vaultEntry.findMany({ orderBy: { label: "asc" }, include: { addedBy: true } });
   async function add(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     if (!(await canUsePrivateArea(current.userId))) redirect("/vault?error=locked");
     await prisma.vaultEntry.create({ data: {
@@ -41,6 +45,7 @@ export default async function VaultPage({ searchParams }: { searchParams: Promis
   }
   async function del(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     if (!(await canUsePrivateArea(current.userId))) redirect("/vault?error=locked");
     await prisma.vaultEntry.delete({ where: { id: String(formData.get("id")) } });
@@ -59,7 +64,7 @@ export default async function VaultPage({ searchParams }: { searchParams: Promis
           <div><label className="label">Label</label><input name="label" required placeholder="Streaming / Home Wi-Fi" className="input" /></div>
           <div><label className="label">URL</label><input name="url" placeholder="https://" className="input" /></div>
           <div><label className="label">Username / Email</label><input name="username" required className="input" /></div>
-          <div><label className="label">Password</label><input name="password" type="password" required className="input" /></div>
+          <PasswordInput label="Password" name="password" required autoComplete="new-password" />
           <div className="sm:col-span-2"><label className="label">Note</label><input name="note" className="input" /></div>
           <div><button className="btn-primary">Save account</button></div>
         </form>

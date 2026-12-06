@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { fmtDate, idr, toInputDate } from "@/lib/fmt";
@@ -43,6 +43,7 @@ export default async function PipelinePage() {
 
   async function add(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.opportunity.create({
       data: {
         title: String(formData.get("title")),
@@ -63,6 +64,7 @@ export default async function PipelinePage() {
   }
   async function advance(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const id = String(formData.get("id"));
     const newStage = String(formData.get("stage"));
     const data: Record<string, unknown> = { stage: newStage };
@@ -75,6 +77,7 @@ export default async function PipelinePage() {
   }
   async function updateAction(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.opportunity.update({
       where: { id: String(formData.get("id")) },
       data: {
@@ -86,6 +89,7 @@ export default async function PipelinePage() {
   }
   async function del(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await prisma.opportunity.delete({ where: { id: String(formData.get("id")) } });
     revalidatePath("/pipeline");
   }

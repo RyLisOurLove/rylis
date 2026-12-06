@@ -62,9 +62,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
           <label className="label block">Account ID
             <input name="loginId" placeholder="ryan or lisa" autoComplete="username" required className="input mt-1" />
           </label>
-          <label className="label block">Recovery code
-            <input name="recoveryCode" type="password" autoComplete="off" required className="input mt-1" />
-          </label>
+          <PasswordInput label="Recovery code" name="recoveryCode" autoComplete="off" required />
           <PasswordInput label="New password" name="newPassword" autoComplete="new-password" minLength={6} maxLength={72} required />
           <PasswordInput label="Confirm new password" name="confirmPassword" autoComplete="new-password" minLength={6} maxLength={72} required />
           <button className="btn-primary w-full">Set new password</button>

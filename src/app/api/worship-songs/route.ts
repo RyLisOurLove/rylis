@@ -12,6 +12,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (session.isImpersonating) return NextResponse.json({ error: "read_only_preview" }, { status: 403 });
   const body = await req.json();
   const title = typeof body.title === "string" ? body.title.trim().slice(0, 160) : "";
   if (!title) return NextResponse.json({ error: "title required" }, { status: 400 });

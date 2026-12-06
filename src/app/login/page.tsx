@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { createSession, getSession } from "@/lib/session";
+import PasswordInput from "@/components/PasswordInput";
 
 export default async function LoginPage({
   searchParams,
@@ -30,9 +31,6 @@ export default async function LoginPage({
         <div className="mb-6 text-center">
           <div className="mb-2 text-5xl">💞</div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">RyLis</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Ryan &amp; Lisa — live well, grow together, make an impact.
-          </p>
         </div>
 
         {sp.error && (
@@ -58,18 +56,14 @@ export default async function LoginPage({
               name="loginId"
               required
               autoFocus
-              placeholder="ryan or lisa"
+              autoComplete="username"
               className="input"
             />
           </div>
-          <div>
-            <label className="label">Password</label>
-            <input name="password" type="password" required className="input" />
-          </div>
+          <PasswordInput label="Password" name="password" required autoComplete="current-password" />
           <button className="btn-primary w-full !py-2.5">Sign in</button>
         </form>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <p>Account IDs: Ryan <code>ryan</code> · Lisa <code>lisa</code></p>
           <a href="/login/reset-password" className="font-medium text-brand-700 hover:underline">Forgot password?</a>
         </div>
       </div>

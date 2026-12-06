@@ -2,11 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import { destroySession, requireSession } from "@/lib/session";
+import { destroySession, requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { clearPrivateAccess } from "@/lib/vaultAccess";
 import PasswordInput from "@/components/PasswordInput";
-import ViewAsLisaButton from "./ViewAsLisaButton";
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
   const session = await requireSession();
@@ -15,6 +14,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   async function changePassword(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     const currentPassword = String(formData.get("currentPassword") || "");
     const newPassword = String(formData.get("newPassword") || "");
@@ -33,6 +33,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   async function setVaultPin(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     const password = String(formData.get("password") || "");
     const pin = String(formData.get("pin") || "");
@@ -49,6 +50,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   async function saveEmoji(formData: FormData) {
     "use server";
+    await requireEditableSession();
     const current = await requireSession();
     if (current.isImpersonating) redirect("/account?error=emoji-readonly");
     const emoji = String(formData.get("emoji") || "").trim();
@@ -113,8 +115,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <p className="mb-4 text-sm text-slate-600">Use a separate PIN to open Important Links and Account Vault. The unlock lasts 15 minutes on this device and locks after five incorrect attempts.</p>
         <form action={setVaultPin} className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><PasswordInput label="Confirm your account password" name="password" autoComplete="current-password" required /></div>
-          <label className="label block">New PIN<input name="pin" type="password" inputMode="numeric" pattern="[0-9]{6,12}" minLength={6} maxLength={12} autoComplete="new-password" required className="input mt-1" /></label>
-          <label className="label block">Confirm PIN<input name="confirmPin" type="password" inputMode="numeric" pattern="[0-9]{6,12}" minLength={6} maxLength={12} autoComplete="new-password" required className="input mt-1" /></label>
+          <PasswordInput label="New PIN" name="pin" inputMode="numeric" pattern="[0-9]{6,12}" minLength={6} maxLength={12} autoComplete="new-password" required />
+          <PasswordInput label="Confirm PIN" name="confirmPin" inputMode="numeric" pattern="[0-9]{6,12}" minLength={6} maxLength={12} autoComplete="new-password" required />
           <div className="sm:col-span-2"><button className="btn-primary">{user?.vaultPinHash ? "Update PIN" : "Set up PIN"}</button></div>
         </form>
       </section>
@@ -123,13 +125,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <section className="card flex items-center justify-between gap-3 p-5">
           <div><h2 className="font-semibold text-slate-900">🤖 Agent Setup</h2><p className="mt-1 text-sm text-slate-600">Connect and manage RyLis agent tokens.</p></div>
           <Link href="/agent" className="btn-ghost shrink-0">Open setup →</Link>
-        </section>
-      )}
-
-      {session.loginId === "ryan" && !session.isImpersonating && (
-        <section className="card flex items-center justify-between gap-3 p-5">
-          <div><h2 className="font-semibold text-slate-900">View as Lisa</h2><p className="mt-1 text-sm text-slate-600">Inspect Lisa’s screens without signing out. This mode is read-only.</p></div>
-          <ViewAsLisaButton />
         </section>
       )}
 

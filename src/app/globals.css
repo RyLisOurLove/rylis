@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --bg: #fdf2f8;
+  --bg: #effafa;
 }
 
 html, body { height: 100%; }
 body {
   background:
-    radial-gradient(1200px 600px at 80% -10%, #fce7f3 0%, transparent 60%),
-    radial-gradient(800px 500px at -10% 100%, #ede9fe 0%, transparent 60%),
-    #fffaf5;
+    radial-gradient(1200px 600px at 80% -10%, #dff5f5 0%, transparent 60%),
+    radial-gradient(800px 500px at -10% 100%, #e4f4f7 0%, transparent 60%),
+    #f8fdfd;
   color: #1f2937;
 }
 

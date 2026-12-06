@@ -1,4 +1,4 @@
-import { requireSession } from "@/lib/session";
+import { requireSession, requireEditableSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { fmtDate } from "@/lib/fmt";
@@ -17,6 +17,7 @@ export default async function PhasePage() {
 
   async function setPhase(formData: FormData) {
     "use server";
+    await requireEditableSession();
     await requireSession();
     // End all active phases
     await prisma.lifePhase.updateMany({
