@@ -5,12 +5,12 @@ import { addDateKey, jakartaDateKey, jakartaDayStart } from "@/lib/bibleDates";
 import { revalidatePath } from "next/cache";
 import BibleReadingCard from "./BibleReadingCard";
 
-const REKOMENDASI = [
-  { t: "Renungan harian", d: "GMS Devotion / Our Daily Bread / YouVersion plan 1 tahun." },
-  { t: "Worship pagi", d: "10 menit worship sebelum buka HP — set tone hari." },
-  { t: "Mezbah keluarga rutin", d: "Sepakati 1 malam tetap (mis. Selasa 20.00) supaya konsisten." },
-  { t: "Doa pasangan", d: "Sebelum tidur — saling sebut nama dalam doa, walau singkat." },
-  { t: "Sermon GMS Yogya", d: "Catat 1 actionable point per Minggu, evaluasi minggu depan." },
+const RECOMMENDATIONS = [
+  { t: "Daily devotional", d: "GMS Devotion / Our Daily Bread / a one-year YouVersion plan." },
+  { t: "Morning worship", d: "Spend 10 minutes in worship before opening your phone." },
+  { t: "Regular family altar", d: "Choose one evening each week and keep it consistent." },
+  { t: "Pray as a couple", d: "Before bed, mention each other by name in a short prayer." },
+  { t: "GMS Yogyakarta sermon", d: "Write down one practical takeaway and revisit it next week." },
 ];
 
 export default async function SpiritualPage() {
@@ -92,15 +92,15 @@ export default async function SpiritualPage() {
       <header>
         <h1 className="text-3xl font-bold text-slate-900">🙏 Spiritual</h1>
         <p className="mt-1 text-sm text-slate-600">
-          “Sebab itu bertekunlah … berdoalah setiap waktu” — Efesus 6:18. Tracking saat teduh, mezbah keluarga,
-          dan pertumbuhan rohani kita berdua.
+          “Sebab itu bertekunlah … berdoalah setiap waktu” — Efesus 6:18. Track quiet time, family worship,
+          and our growth in faith together.
         </p>
       </header>
 
       <section className="card space-y-3 border-amber-200 bg-gradient-to-br from-amber-50/70 to-white p-5">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">📖 Rencana Baca Alkitab v2</h2>
-          <p className="mt-1 text-sm text-slate-600">Jadwal dari 23 November 2026 sampai 31 Desember 2027. Baca sesuai ritme kalian, lalu tandai selesai dan simpan refleksi masing-masing.</p>
+          <h2 className="text-lg font-semibold text-slate-900">📖 Bible reading plan</h2>
+          <p className="mt-1 text-sm text-slate-600">Plan dates run from November 23, 2026 to December 31, 2027. Read at your own pace, mark each reading complete, and save a personal reflection.</p>
         </div>
         {readings.length ? (
           <div className="space-y-2">
@@ -122,26 +122,26 @@ export default async function SpiritualPage() {
             ))}
           </div>
         ) : (
-          <p className="rounded-lg bg-white p-3 text-sm text-slate-600">Belum ada bacaan terjadwal dalam dua minggu ke depan.</p>
+          <p className="rounded-lg bg-white p-3 text-sm text-slate-600">No readings are scheduled in the next two weeks.</p>
         )}
-        <p className="text-xs text-slate-500">Status selesai terlihat bersama; catatan dan doa tetap pribadi untuk tiap akun. Bacaan pagi dan pengingat malam juga muncul di kalender Spiritual.</p>
+        <p className="text-xs text-slate-500">Completion status is shared; each person’s notes and prayers stay private. Morning readings and evening reminders also appear on the Spiritual calendar.</p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Saat Teduh form */}
         <section className="card p-5 lg:col-span-2">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">📖 Catat Saat Teduh</h2>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">📖 Log quiet time</h2>
           <form action={addDevotion} className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">Tanggal</label>
+              <label className="label">Date</label>
               <input type="date" name="date" defaultValue={toInputDate(new Date())} required className="input" />
             </div>
             <div>
-              <label className="label">Ayat / Bacaan</label>
+              <label className="label">Passage</label>
               <input name="passage" required placeholder="Mazmur 23:1-6" className="input" />
             </div>
             <div>
-              <label className="label">Versi Alkitab</label>
+              <label className="label">Bible translation</label>
               <input name="version" defaultValue="TB" className="input" />
             </div>
             <div>
@@ -149,24 +149,24 @@ export default async function SpiritualPage() {
               <input name="mood" placeholder="🔥 / 😊 / 😔" className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Insight / Apa yang Tuhan bicarakan</label>
+              <label className="label">Insight / What stood out to you?</label>
               <textarea name="insight" required rows={3} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Doa Respon</label>
+              <label className="label">Prayer</label>
               <textarea name="prayer" rows={2} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <button className="btn-primary">Simpan</button>
+              <button className="btn-primary">Save devotion</button>
             </div>
           </form>
         </section>
 
         {/* Recommendations */}
         <aside className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">🌿 Rekomendasi</h2>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">🌿 Suggested practices</h2>
           <ul className="space-y-3 text-sm">
-            {REKOMENDASI.map((r) => (
+            {RECOMMENDATIONS.map((r) => (
               <li key={r.t}>
                 <p className="font-medium text-slate-800">{r.t}</p>
                 <p className="text-slate-600">{r.d}</p>
@@ -178,9 +178,9 @@ export default async function SpiritualPage() {
 
       {/* History */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">Saat Teduh Terakhir ({s.name})</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">Recent quiet time · {s.name}</h2>
         {myDevotions.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada catatan. Mulai sekarang yuk.</p>
+          <p className="text-sm text-slate-500">No entries yet. Start whenever you are ready.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {myDevotions.map((d) => (
@@ -199,42 +199,42 @@ export default async function SpiritualPage() {
 
       {/* Family Altar */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">🕯️ Mezbah Keluarga</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">🕯️ Family altar</h2>
         <form action={addAltar} className="mb-5 grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="label">Tanggal</label>
+            <label className="label">Date</label>
             <input type="date" name="date" defaultValue={toInputDate(new Date())} required className="input" />
           </div>
           <div>
-            <label className="label">Topik</label>
+            <label className="label">Topic</label>
             <input name="topic" required placeholder="Hidup berbuah" className="input" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Bacaan</label>
+            <label className="label">Passage</label>
             <input name="passage" required placeholder="Yohanes 15:1-8" className="input" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Catatan</label>
+            <label className="label">Notes</label>
             <textarea name="notes" rows={3} required className="input" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Pokok Doa</label>
+            <label className="label">Prayer requests</label>
             <textarea name="prayerFor" rows={2} className="input" />
           </div>
           <div>
-            <button className="btn-primary">Simpan Mezbah</button>
+            <button className="btn-primary">Save family altar</button>
           </div>
         </form>
 
         {altars.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada mezbah tercatat.</p>
+          <p className="text-sm text-slate-500">No family altar entries yet.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {altars.map((a) => (
               <li key={a.id} className="py-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-slate-900">{a.topic} — <span className="font-normal text-slate-600">{a.passage}</span></p>
-                  <span className="text-xs text-slate-500">{fmtDate(a.date)} · dipimpin {a.ledBy.emoji} {a.ledBy.name}</span>
+                  <span className="text-xs text-slate-500">{fmtDate(a.date)} · led by {a.ledBy.emoji} {a.ledBy.name}</span>
                 </div>
                 <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap">{a.notes}</p>
                 {a.prayerFor && <p className="mt-1 text-xs italic text-slate-500">🙏 {a.prayerFor}</p>}

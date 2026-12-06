@@ -5,15 +5,20 @@ import { fmtDate, idr } from "@/lib/fmt";
 import { addDateKey, jakartaDateKey, jakartaDayStart } from "@/lib/bibleDates";
 import Link from "next/link";
 
-const PILLAR_META: Record<string, { emoji: string; color: string }> = {
-  spiritual: { emoji: "🙏", color: "bg-amber-100 text-amber-700" },
-  mental: { emoji: "🧠", color: "bg-sky-100 text-sky-700" },
-  fisik: { emoji: "💪", color: "bg-emerald-100 text-emerald-700" },
-  finansial: { emoji: "💰", color: "bg-violet-100 text-violet-700" },
-  revenue: { emoji: "📈", color: "bg-rose-100 text-rose-700" },
-  family: { emoji: "💞", color: "bg-pink-100 text-pink-700" },
-  personal: { emoji: "✨", color: "bg-fuchsia-100 text-fuchsia-700" },
+const PILLAR_META: Record<string, { emoji: string; color: string; label: string }> = {
+  spiritual: { emoji: "🙏", color: "bg-amber-100 text-amber-700", label: "Spiritual" },
+  mental: { emoji: "🧠", color: "bg-sky-100 text-sky-700", label: "Mental" },
+  fisik: { emoji: "💪", color: "bg-emerald-100 text-emerald-700", label: "Physical" },
+  finansial: { emoji: "💰", color: "bg-violet-100 text-violet-700", label: "Financial" },
+  revenue: { emoji: "📈", color: "bg-rose-100 text-rose-700", label: "Revenue" },
+  family: { emoji: "💞", color: "bg-pink-100 text-pink-700", label: "Family" },
+  personal: { emoji: "✨", color: "bg-fuchsia-100 text-fuchsia-700", label: "Personal" },
 };
+
+function calendarHref(date: Date, eventId: string) {
+  const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return `/calendar?date=${dateKey}&event=${encodeURIComponent(eventId)}`;
+}
 
 export default async function TodayPage() {
   const s = await requireSession();
@@ -43,6 +48,7 @@ export default async function TodayPage() {
     workoutsThisWeek,
     todayLogs,
     nextBibleReading,
+    nextActivities,
   ] = await Promise.all([
     prisma.lifePhase.findFirst({ where: { active: true } }),
     prisma.priority.findMany({
@@ -84,9 +90,16 @@ export default async function TodayPage() {
         },
       },
     }),
+    prisma.event.findMany({
+      where: { startAt: { gte: bibleTomorrowStart } },
+      orderBy: { startAt: "asc" },
+      take: 5,
+      include: { attendees: { include: { user: true } } },
+    }),
   ]);
 
   const income = monthTxns.filter((t) => t.kind === "income").reduce((a, b) => a + b.amount, 0);
+  const expense = monthTxns.filter((t) => t.kind === "expense").reduce((a, b) => a + b.amount, 0);
   const stale = pipeline.filter((o) => {
     if (o.nextActionAt && new Date(o.nextActionAt) < now) return true;
     if (!o.nextActionAt && (now.getTime() - new Date(o.updatedAt).getTime()) / 86400000 > 5) return true;
@@ -103,18 +116,18 @@ export default async function TodayPage() {
 
   // Smart suggestions — deterministic, no AI needed
   const suggestions: string[] = [];
-  if (!phase) suggestions.push("Set Life Phase agar agent kontekstual. Buka /phase.");
-  if (priorities.length === 0) suggestions.push("Belum set top 3 prioritas. Gunakan form di bawah atau tanya Claude.");
+  if (!phase) suggestions.push("Set a Life Phase so agent suggestions have context. Open /phase.");
+  if (priorities.length === 0) suggestions.push("Your top three priorities are not set. Use the form below or ask Claude.");
   if (incomePct !== null && incomePct < monthProgress - 10)
-    suggestions.push(`Revenue lagging: ${incomePct}% target di hari ke-${monthDay}/${monthLen}. Push pipeline atau cari opportunity baru.`);
-  if (stale.length > 0) suggestions.push(`${stale.length} opportunity stale: ${stale.slice(0, 2).map(o => o.title).join(", ")}.`);
-  if (!devotionToday) suggestions.push("Belum saat teduh hari ini.");
-  if (bibleReadingIsToday && !bibleReadingDone) suggestions.push(`Bacaan Alkitab hari ini: ${nextBibleReading.passage}. Buka Spiritual untuk membaca dan mencatat respons.`);
-  if (!journalToday && now.getHours() >= 19) suggestions.push("Sudah malam — saatnya journal hari ini.");
-  if (workoutsThisWeek < 2 && now.getDay() >= 4) suggestions.push(`Baru ${workoutsThisWeek}× olahraga minggu ini. Sisipkan sesi singkat.`);
+    suggestions.push(`Revenue is behind: ${incomePct}% of target by day ${monthDay}/${monthLen}. Review the pipeline or look for a new opportunity.`);
+  if (stale.length > 0) suggestions.push(`${stale.length} stale opportunities: ${stale.slice(0, 2).map(o => o.title).join(", ")}.`);
+  if (!devotionToday) suggestions.push("You have not logged quiet time today.");
+  if (bibleReadingIsToday && !bibleReadingDone) suggestions.push(`Today’s Bible reading: ${nextBibleReading.passage}. Open Spiritual to read and reflect.`);
+  if (!journalToday && now.getHours() >= 19) suggestions.push("It is evening — consider journaling about today.");
+  if (workoutsThisWeek < 2 && now.getDay() >= 4) suggestions.push(`You have logged ${workoutsThisWeek} workouts this week. Consider a short session.`);
   const yIncomplete = yesterdayPrio.filter((p) => !p.done);
   if (yIncomplete.length > 0)
-    suggestions.push(`${yIncomplete.length} prioritas kemarin belum selesai: "${yIncomplete[0].title}". Carry over?`);
+    suggestions.push(`${yIncomplete.length} priorities from yesterday are unfinished: “${yIncomplete[0].title}”. Carry them over?`);
 
   async function setPriorities(formData: FormData) {
     "use server";
@@ -169,17 +182,17 @@ export default async function TodayPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs uppercase tracking-wider text-slate-500">
-          {now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          <p className="text-xs uppercase tracking-wider text-slate-500">
+          {now.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           {" · "}
-          {now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
+          {now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
         </p>
         <h1 className="mt-1 text-3xl font-bold text-slate-900">
-          Hari ini, {s.emoji} {s.name}
+          Home, {s.emoji} {s.name}
         </h1>
         {phase && (
           <p className="mt-1 text-sm text-slate-600">
-            Fase: <Link href="/phase" className="font-medium text-brand-700 hover:underline">{phase.name}</Link>
+            Life phase: <Link href="/phase" className="font-medium text-brand-700 hover:underline">{phase.name}</Link>
             {phase.incomeTargetIdr && (
               <>
                 {" · "}target {idr(phase.incomeTargetIdr)}{incomePct !== null && (
@@ -191,10 +204,30 @@ export default async function TodayPage() {
         )}
       </header>
 
+      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Link href="/spiritual" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">🙏 Spiritual</p><p className="mt-1 text-sm font-semibold text-slate-900">{devotionToday ? "Devotion logged today" : "Plan a quiet time"}</p></Link>
+        <Link href="/mental" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">🧠 Mental</p><p className="mt-1 text-sm font-semibold text-slate-900">{journalToday ? `Journal · mood ${journalToday.moodScore}/10` : "Journal for two minutes"}</p></Link>
+        <Link href="/fisik" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">💪 Physical</p><p className="mt-1 text-sm font-semibold text-slate-900">{workoutsThisWeek} workouts this week</p></Link>
+        <Link href="/finansial" className="card p-3 transition hover:shadow-md"><p className="text-xs text-slate-500">💰 Financial</p><p className="mt-1 text-sm font-semibold text-slate-900">Net {idr(income - expense)} this month</p></Link>
+      </section>
+
+      <section className="card p-4">
+        <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold text-slate-900">📆 Coming up</h2><Link href="/calendar" className="text-xs text-brand-700 hover:underline">Open calendar →</Link></div>
+        {nextActivities.length === 0 ? <p className="text-sm text-slate-500">No upcoming activities.</p> : <ul className="space-y-2">
+          {nextActivities.map((event) => {
+            const date = new Date(event.startAt);
+            return <li key={event.id}><Link href={calendarHref(date, event.id)} className="flex items-center gap-3 rounded-lg border border-slate-100 bg-white/70 px-3 py-2 transition hover:bg-slate-50">
+              <span className="flex h-10 w-12 flex-col items-center justify-center rounded-md bg-brand-50 text-brand-700"><span className="text-[9px] uppercase">{date.toLocaleDateString("en-US", { month: "short" })}</span><span className="text-lg font-bold leading-none">{date.getDate()}</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-900">{event.title}</span><span className="block text-[11px] text-slate-500">{event.allDay ? "All day" : date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}{event.attendees.length ? ` · ${event.attendees.map((a) => a.user.emoji).join(" ")}` : ""}</span></span><span aria-hidden className="text-slate-400">→</span>
+            </Link></li>;
+          })}
+        </ul>}
+      </section>
+
       {/* Smart suggestions */}
       {suggestions.length > 0 && (
         <section className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-50 to-violet-50 p-5">
-          <h2 className="mb-2 text-sm font-semibold text-brand-800">💡 Insight hari ini</h2>
+          <h2 className="mb-2 text-sm font-semibold text-brand-800">💡 Today’s insights</h2>
           <ul className="space-y-1 text-sm text-slate-800">
             {suggestions.map((s, i) => (
               <li key={i}>· {s}</li>
@@ -206,11 +239,11 @@ export default async function TodayPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Priorities */}
         <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">🎯 Top 3 Prioritas Hari Ini</h2>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">🎯 Today’s top three priorities</h2>
           {priorities.length === 0 ? (
             <form action={setPriorities} className="space-y-2">
               <p className="mb-2 text-xs text-slate-500">
-                Tulis maksimal 3. Pilih satu yang paling bergerakkan revenue, satu yang menjaga 4 pillar, satu yang menyegarkan diri.
+                Choose up to three: one that moves revenue, one that supports a pillar, and one that helps you recharge.
               </p>
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex gap-2">
@@ -223,14 +256,14 @@ export default async function TodayPage() {
                     <option value="revenue">📈 Revenue</option>
                     <option value="spiritual">🙏 Spiritual</option>
                     <option value="mental">🧠 Mental</option>
-                    <option value="fisik">💪 Fisik</option>
-                    <option value="finansial">💰 Finansial</option>
+                    <option value="fisik">💪 Physical</option>
+                    <option value="finansial">💰 Financial</option>
                     <option value="family">💞 Family</option>
                     <option value="personal">✨ Personal</option>
                   </select>
                 </div>
               ))}
-              <button className="btn-primary mt-2">Set prioritas</button>
+              <button className="btn-primary mt-2">Save priorities</button>
             </form>
           ) : (
             <ul className="space-y-2">
@@ -251,7 +284,7 @@ export default async function TodayPage() {
                         <span className="mr-1 text-xs text-slate-400">#{p.rank}</span>
                         {p.title}
                       </p>
-                      <span className={`pill mt-1 ${m.color}`}>{m.emoji} {p.pillar}</span>
+                  <span className={`pill mt-1 ${m.color}`}>{m.emoji} {m.label}</span>
                     </div>
                   </li>
                 );
@@ -262,15 +295,16 @@ export default async function TodayPage() {
 
         {/* Agenda hari ini */}
         <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">📆 Agenda Hari Ini</h2>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">📆 Today’s schedule</h2>
           {upcoming.length === 0 ? (
-            <p className="text-sm text-slate-500">Tidak ada agenda hari ini.</p>
+            <p className="text-sm text-slate-500">Nothing scheduled for today.</p>
           ) : (
             <ul className="space-y-2">
               {upcoming.map((e) => (
-                <li key={e.id} className="flex items-center gap-3 rounded-lg border border-slate-100 p-2.5">
+                <li key={e.id} className="rounded-lg border border-slate-100 transition hover:bg-slate-50">
+                  <Link href={calendarHref(new Date(e.startAt), e.id)} className="flex items-center gap-3 p-2.5">
                   <div className="flex h-10 w-12 flex-col items-center justify-center rounded-md bg-brand-50 text-brand-700">
-                    <span className="text-[9px] uppercase">{new Date(e.startAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span>
+                    <span className="text-[9px] uppercase">{new Date(e.startAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">{e.title}</p>
@@ -279,29 +313,30 @@ export default async function TodayPage() {
                       {e.attendees.length > 0 ? ` · ${e.attendees.map(a => a.user.emoji).join(" ")}` : ""}
                     </p>
                   </div>
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
           <Link href="/calendar" className="mt-3 inline-block text-xs text-brand-700 hover:underline">
-            Lihat kalender penuh →
+            Open full calendar →
           </Link>
           {nextBibleReading && (
             <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">
-                {bibleReadingIsToday ? "📖 Bacaan Alkitab hari ini" : "📖 Bacaan Alkitab berikutnya"}
-                {bibleReadingDone ? " · selesai ✓" : ""}
+                {bibleReadingIsToday ? "📖 Today’s Bible reading" : "📖 Next Bible reading"}
+                {bibleReadingDone ? " · completed ✓" : ""}
               </p>
               <p className="mt-1 text-sm font-semibold text-slate-900">{nextBibleReading.passage}</p>
               <p className="mt-1 line-clamp-2 text-xs text-slate-600">{nextBibleReading.verseText} · {nextBibleReading.verseReference}</p>
-              <Link href="/spiritual" className="mt-2 inline-block text-xs font-medium text-amber-800 hover:underline">Buka bacaan &amp; refleksi →</Link>
+              <Link href="/spiritual" className="mt-2 inline-block text-xs font-medium text-amber-800 hover:underline">Open reading &amp; reflection →</Link>
             </div>
           )}
         </section>
 
         {/* Pipeline snapshot */}
         <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">📊 Pipeline Snapshot</h2>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">📊 Pipeline snapshot</h2>
           <p className="text-xs text-slate-500">
             {pipeline.length} open · Forecast {idr(pipeline.reduce((a, o) => a + Math.round(o.estimatedValue * o.probability / 100), 0))}
           </p>
@@ -316,13 +351,13 @@ export default async function TodayPage() {
             </div>
           )}
           <Link href="/pipeline" className="mt-3 inline-block text-xs text-brand-700 hover:underline">
-            Buka pipeline →
+            Open pipeline →
           </Link>
         </section>
 
         {/* Quick log */}
         <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">📝 Quick Log</h2>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">📝 Quick log</h2>
           <form action={addLog} className="space-y-2">
             <div className="flex gap-2">
               <select name="kind" className="input !w-32">
@@ -333,16 +368,16 @@ export default async function TodayPage() {
                 <option value="blocker">🚧 Blocker</option>
                 <option value="decision">🧭 Decision</option>
               </select>
-              <input name="title" placeholder="Judul singkat" required className="input flex-1" />
+            <input name="title" placeholder="Short title" required className="input flex-1" />
             </div>
-            <textarea name="body" rows={3} placeholder="Catatan lengkap..." className="input" />
-            <input name="tag" placeholder="Tag (opsional)" className="input" />
-            <button className="btn-primary">Simpan log</button>
+            <textarea name="body" rows={3} placeholder="Details..." className="input" />
+            <input name="tag" placeholder="Tag (optional)" className="input" />
+            <button className="btn-primary">Save log</button>
           </form>
 
           {todayLogs.length > 0 && (
             <div className="mt-4">
-              <p className="text-xs font-semibold text-slate-500">Log hari ini ({todayLogs.length})</p>
+            <p className="text-xs font-semibold text-slate-500">Today’s log ({todayLogs.length})</p>
               <ul className="mt-2 space-y-1 text-sm">
                 {todayLogs.map((l) => (
                   <li key={l.id} className="rounded border border-slate-100 p-2">
@@ -359,13 +394,13 @@ export default async function TodayPage() {
 
       {/* Quick log shortcuts to pillars */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">⚡ Quick Actions</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">⚡ Quick actions</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <QuickLink href="/spiritual" emoji="🙏" label="Catat saat teduh" done={!!devotionToday} />
-          <QuickLink href="/spiritual" emoji="📖" label="Baca Alkitab" done={bibleReadingDone} />
-          <QuickLink href="/mental" emoji="🧠" label="Journal harian" done={!!journalToday} />
+          <QuickLink href="/spiritual" emoji="🙏" label="Log devotion" done={!!devotionToday} />
+          <QuickLink href="/spiritual" emoji="📖" label="Read the Bible" done={bibleReadingDone} />
+          <QuickLink href="/mental" emoji="🧠" label="Daily journal" done={!!journalToday} />
           <QuickLink href="/fisik" emoji="💪" label="Log workout" />
-          <QuickLink href="/finansial" emoji="💰" label="Catat transaksi" />
+          <QuickLink href="/finansial" emoji="💰" label="Log transaction" />
         </div>
       </section>
     </div>

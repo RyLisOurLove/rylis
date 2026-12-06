@@ -11,8 +11,8 @@ Productivity, relationship, and shared resources untuk keluarga RyLis.
 ## Fitur Pendukung
 - 📆 **Kalender Bersama** (day/week/month + mini month; Spiritual, Mental, Fisik, Finansial, Lainnya dapat ditampilkan bersamaan dan difilter)
 - 🔗 **Important Links** — bookmark bersama dengan kategori
-- 🔐 **Account Vault** — username/password akun bersama, dibuka pakai passcode (15 menit)
-- 🎲 **Board Games** — koleksi/wishlist Ryan
+- 🔐 **Private areas** — Important Links and Account Vault are unlocked with a per-account PIN (15 minutes)
+- 🎲 **Board Game Notes** — shared collection, wishlist, and play history
 
 ## Cara jalanin (Windows)
 
@@ -35,7 +35,7 @@ Buka http://localhost:4747
 
 Login ID Ryan adalah `ryan` dan Lisa `lisa`. Ubah password awal setelah login lewat menu **Akun → Keamanan Akun**. Untuk pemulihan saat terkunci, atur `RYLIS_PASSWORD_RESET_CODE` di `.env` dan environment hosting dengan secret acak minimal 32 karakter (contoh PowerShell: `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`). Simpan secret itu di password manager, jangan commit ke repo. Halaman **Lupa kata sandi?** meminta secret tersebut dan ID akun; reset akan mengeluarkan semua sesi aktif.
 
-**Vault passcode:** `123456` (ubah di `.env` → `VAULT_PASSCODE`)
+**Private access PIN:** set a 6–12 digit PIN from **Account settings**. The PIN is hashed per account, unlocks Important Links and Account Vault for 15 minutes, and locks after five incorrect attempts.
 
 ## Stack
 - Next.js 15 (App Router) + React 19
@@ -45,5 +45,5 @@ Login ID Ryan adalah `ryan` dan Lisa `lisa`. Ubah password awal setelah login le
 
 ## Catatan
 - Kalender siap untuk ditambahkan integrasi Google Calendar — field `googleEventId` sudah ada di schema.
-- Vault menyimpan password plaintext (sudah diproteksi passcode). Untuk produksi, sebaiknya enkripsi at-rest pakai key dari env.
+- Account Vault content is visible only after PIN unlock; credentials are still stored in the database and should be treated as private account data.
 - Aplikasi private — host sendiri di Vercel/Railway lalu lindungi dengan login screen yang sudah disediakan.

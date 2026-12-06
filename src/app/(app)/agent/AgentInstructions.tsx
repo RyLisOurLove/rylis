@@ -128,13 +128,13 @@ JANGAN share token. JANGAN tampilkan password vault. Kalau user tanya soal accou
 
   return (
     <section className="card p-5">
-      <h2 className="mb-3 text-lg font-semibold text-slate-900">📖 Cara Connect ke Claude.ai</h2>
+      <h2 className="mb-3 text-lg font-semibold text-slate-900">📖 Connect RyLis to Claude.ai</h2>
 
       <div className="space-y-5 text-sm text-slate-700">
         <div>
-          <p className="font-semibold text-slate-900">Step 1 — Bikin Project baru di Claude.ai</p>
+          <p className="font-semibold text-slate-900">Step 1 — Create a project in Claude.ai</p>
           <ol className="ml-5 mt-1 list-decimal space-y-1 text-slate-600">
-            <li>Buka <a className="text-brand-700 hover:underline" href="https://claude.ai/projects" target="_blank" rel="noreferrer">claude.ai/projects</a></li>
+            <li>Open <a className="text-brand-700 hover:underline" href="https://claude.ai/projects" target="_blank" rel="noreferrer">claude.ai/projects</a></li>
             <li>Klik <strong>+ New Project</strong></li>
             <li>Name: <code className="rounded bg-slate-100 px-1">RyLis — {userName}</code></li>
           </ol>
@@ -142,7 +142,7 @@ JANGAN share token. JANGAN tampilkan password vault. Kalau user tanya soal accou
 
         <div>
           <div className="flex items-center justify-between">
-            <p className="font-semibold text-slate-900">Step 2 — Paste System Prompt ini ke &quot;Project knowledge / Custom instructions&quot;</p>
+            <p className="font-semibold text-slate-900">Step 2 — Paste this system prompt into &quot;Project knowledge / Custom instructions&quot;</p>
             <button
               onClick={() => {
                 navigator.clipboard.writeText(systemPrompt);
@@ -161,7 +161,7 @@ JANGAN share token. JANGAN tampilkan password vault. Kalau user tanya soal accou
 
         <div>
           <p className="font-semibold text-slate-900">
-            Step 3 — Ganti <code className="rounded bg-slate-100 px-1">&lt;TOKEN&gt;</code> dengan token kamu di atas
+            Step 3 — Replace <code className="rounded bg-slate-100 px-1">&lt;TOKEN&gt;</code> with the token above
           </p>
           <p className="mt-1 text-xs text-slate-500">
             Find &amp; replace di Project knowledge. Kalau pakai multiple device, masing-masing token sendiri.
@@ -170,7 +170,7 @@ JANGAN share token. JANGAN tampilkan password vault. Kalau user tanya soal accou
 
         <div>
           <div className="flex items-center justify-between">
-            <p className="font-semibold text-slate-900">Step 4 — Mulai chat pertama dengan pesan ini</p>
+          <p className="font-semibold text-slate-900">Step 4 — Start your first chat with this message</p>
             <button
               onClick={() => {
                 navigator.clipboard.writeText(startMessage);
@@ -190,16 +190,16 @@ JANGAN share token. JANGAN tampilkan password vault. Kalau user tanya soal accou
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
           <strong>💡 Tips pakai harian:</strong>
           <ul className="ml-4 mt-1 list-disc">
-            <li><strong>Pagi (~07.00)</strong>: Buka chat → ketik &quot;morning briefing&quot;. Agent recap + bantu set prioritas.</li>
-            <li><strong>Saat meeting / kerja</strong>: kasih agent MoM cepat → dia auto-simpan ke logs.</li>
-            <li><strong>Malam (~21.00)</strong>: ketik &quot;evening debrief&quot;. Agent ajak jurnal + recap hari ini.</li>
-            <li><strong>Minggu malam</strong>: ketik &quot;weekly review&quot;. Agent kasih full assessment + set intent minggu depan.</li>
-            <li><strong>Kondisi hidup berubah</strong>: ketik &quot;ada perubahan fase&quot;. Agent bantu redefine phase.</li>
+            <li><strong>Morning (~7:00 AM)</strong>: Open the chat and type &quot;morning briefing&quot;. The agent will recap and help set priorities.</li>
+            <li><strong>During work</strong>: Share quick meeting notes and the agent will save them to your logs.</li>
+            <li><strong>Evening (~9:00 PM)</strong>: Type &quot;evening debrief&quot; for a journal prompt and day recap.</li>
+            <li><strong>Sunday evening</strong>: Type &quot;weekly review&quot; for a weekly assessment and next week’s intent.</li>
+            <li><strong>When life changes</strong>: Type &quot;my life phase has changed&quot; to update your phase context.</li>
           </ul>
         </div>
 
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-          <strong>✅ Zero cost setup:</strong> Setup ini hanya pakai subscription Claude.ai kamu yang sudah ada.
+          <strong>✅ No extra setup cost:</strong> This uses your existing Claude.ai subscription.
           Tidak ada API fee dari Anthropic. Sama biayanya saat kamu pindah dari Max ke Pro nanti.
         </div>
       </div>

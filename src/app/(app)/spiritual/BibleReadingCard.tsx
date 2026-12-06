@@ -26,7 +26,7 @@ export type BibleReading = {
 };
 
 function dateLabel(iso: string) {
-  return new Date(iso).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long" });
+  return new Date(iso).toLocaleDateString("en-US", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long" });
 }
 
 export default function BibleReadingCard({ reading, currentUserId, compact = false }: {
@@ -55,12 +55,12 @@ export default function BibleReadingCard({ reading, currentUserId, compact = fal
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ done: nextDone, notes, reflection, prayer }),
       });
-      if (!res.ok) throw new Error("Catatan belum tersimpan. Coba lagi.");
+      if (!res.ok) throw new Error("Your notes were not saved. Please try again.");
       setDone(nextDone);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 2200);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Catatan belum tersimpan.");
+      setError(e instanceof Error ? e.message : "Your notes were not saved.");
     } finally {
       setBusy(false);
     }
@@ -71,15 +71,15 @@ export default function BibleReadingCard({ reading, currentUserId, compact = fal
       <div className="flex items-start gap-3">
         <button
           type="button"
-          aria-label={done ? "Tandai belum dibaca" : "Tandai sudah dibaca"}
+          aria-label={done ? "Mark as unread" : "Mark as read"}
           onClick={() => { const next = !done; setDone(next); void save(next); }}
           disabled={busy}
           className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm ${done ? "border-emerald-500 bg-emerald-500 text-white" : "border-amber-400 bg-white text-amber-700"}`}
         >{done ? "✓" : ""}</button>
         <button type="button" onClick={() => setOpen((v) => !v)} className="min-w-0 flex-1 text-left">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-amber-800">Hari ke-{reading.dayNumber} · {dateLabel(reading.date)}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-amber-800">Day {reading.dayNumber} · {dateLabel(reading.date)}</p>
           <h3 className="mt-0.5 font-semibold text-slate-900">{reading.passage}</h3>
-          <p className="mt-1 text-xs text-slate-600">{completedBy.length ? `Selesai: ${completedBy.map((p) => `${p.user.emoji} ${p.user.name}`).join(" · ")}` : done ? "Ditandai selesai olehmu" : "Belum ditandai selesai"}</p>
+          <p className="mt-1 text-xs text-slate-600">{completedBy.length ? `Completed by: ${completedBy.map((p) => `${p.user.emoji} ${p.user.name}`).join(" · ")}` : done ? "Marked complete by you" : "Not marked complete"}</p>
         </button>
       </div>
       {open && (
@@ -88,21 +88,21 @@ export default function BibleReadingCard({ reading, currentUserId, compact = fal
             <p>“{reading.verseText}”</p>
             <cite className="mt-1 block text-xs not-italic text-slate-500">{reading.verseReference}</cite>
           </blockquote>
-          <p className="text-xs text-slate-600">Baca → perhatikan satu hal → pilih respons kecil → tutup dengan doa. Tidak perlu mengejar streak; lanjutkan lagi saat siap.</p>
+          <p className="text-xs text-slate-600">Read → notice one thing → choose a small response → close with prayer. There is no streak to chase; continue when you are ready.</p>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="text-xs text-slate-600">Catatan / pertanyaan
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="input mt-1" placeholder="Apa yang ingin kuingat atau kutanyakan?" />
+            <label className="text-xs text-slate-600">Notes / questions
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="input mt-1" placeholder="What do you want to remember or ask?" />
             </label>
-            <label className="text-xs text-slate-600">Respons hari ini
-              <textarea value={reflection} onChange={(e) => setReflection(e.target.value)} rows={2} className="input mt-1" placeholder="Apa satu langkah kecil yang akan kulakukan?" />
+            <label className="text-xs text-slate-600">Today’s response
+              <textarea value={reflection} onChange={(e) => setReflection(e.target.value)} rows={2} className="input mt-1" placeholder="What is one small step you will take?" />
             </label>
-            <label className="text-xs text-slate-600 sm:col-span-2">Doa respons
-              <textarea value={prayer} onChange={(e) => setPrayer(e.target.value)} rows={2} className="input mt-1" placeholder="Tulis doa singkat, bila ingin." />
+            <label className="text-xs text-slate-600 sm:col-span-2">Prayer
+              <textarea value={prayer} onChange={(e) => setPrayer(e.target.value)} rows={2} className="input mt-1" placeholder="Write a short prayer, if you would like." />
             </label>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <p role="status" className="text-xs text-slate-500">{error || (saved ? "Tersimpan" : busy ? "Menyimpan…" : "Catatan pribadi · hanya terlihat olehmu")}</p>
-            <button type="button" onClick={() => void save()} disabled={busy} className="btn-primary !py-1.5 !text-xs">Simpan refleksi</button>
+            <p role="status" className="text-xs text-slate-500">{error || (saved ? "Saved" : busy ? "Saving…" : "Private notes · only you can see them")}</p>
+            <button type="button" onClick={() => void save()} disabled={busy} className="btn-primary !py-1.5 !text-xs">Save reflection</button>
           </div>
         </div>
       )}

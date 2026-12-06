@@ -58,37 +58,37 @@ export default async function FisikPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold text-slate-900">💪 Fisik</h1>
+        <h1 className="text-3xl font-bold text-slate-900">💪 Physical</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Tubuh yang sehat melayani jiwa yang sehat. Catat latihan, milestone, dan saling support.
+          A healthy body supports a healthy mind. Track workouts, milestones, and shared goals.
         </p>
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Sesi 30 hari" value={`${last30}×`} />
-        <Stat label="Total menit (riwayat)" value={`${minutesTotal}'`} />
-        <Stat label="Goal aktif" value={`${goals.filter((g) => !g.done).length}`} />
-        <Stat label="Goal tercapai" value={`${goals.filter((g) => g.done).length}`} />
+        <Stat label="Sessions · last 30 days" value={`${last30}×`} />
+        <Stat label="Total minutes logged" value={`${minutesTotal}'`} />
+        <Stat label="Active goals" value={`${goals.filter((g) => !g.done).length}`} />
+        <Stat label="Goals completed" value={`${goals.filter((g) => g.done).length}`} />
       </div>
 
       {/* Log */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">🏋️ Catat Latihan</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">🏋️ Log a workout</h2>
         <form action={addLog} className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label className="label">Tanggal</label>
+            <label className="label">Date</label>
             <input type="date" name="date" defaultValue={toInputDate(new Date())} required className="input" />
           </div>
           <div>
-            <label className="label">Jenis</label>
+            <label className="label">Activity</label>
             <input name="type" required placeholder="Gym / Running / Yoga" className="input" />
           </div>
           <div>
-            <label className="label">Durasi (menit)</label>
+            <label className="label">Duration (minutes)</label>
             <input type="number" name="duration" min={1} defaultValue={30} required className="input" />
           </div>
           <div>
-            <label className="label">Intensitas</label>
+            <label className="label">Intensity</label>
             <select name="intensity" className="input" defaultValue="medium">
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -96,21 +96,21 @@ export default async function FisikPage() {
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Catatan</label>
+            <label className="label">Notes</label>
             <input name="notes" placeholder="Bench 5x5 @ 50kg" className="input" />
           </div>
           <div className="sm:col-span-3">
-            <button className="btn-primary">Simpan</button>
+            <button className="btn-primary">Save workout</button>
           </div>
         </form>
       </section>
 
       {/* Goals */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">🎯 Milestone & Goal</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">🎯 Milestones & goals</h2>
         <form action={addGoal} className="mb-4 grid gap-3 sm:grid-cols-4">
           <div>
-            <label className="label">Pemilik</label>
+            <label className="label">Owner</label>
             <select name="ownerName" className="input">
               <option>Ryan</option>
               <option>Lisa</option>
@@ -118,7 +118,7 @@ export default async function FisikPage() {
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Judul</label>
+            <label className="label">Title</label>
             <input name="title" required placeholder="Lari 5K" className="input" />
           </div>
           <div>
@@ -126,11 +126,11 @@ export default async function FisikPage() {
             <input type="date" name="deadline" className="input" />
           </div>
           <div className="sm:col-span-4">
-            <label className="label">Target spesifik</label>
+            <label className="label">Specific target</label>
             <input name="target" required placeholder="Sub-30 menit" className="input" />
           </div>
           <div>
-            <button className="btn-primary">Tambah goal</button>
+            <button className="btn-primary">Add goal</button>
           </div>
         </form>
 
@@ -149,7 +149,7 @@ export default async function FisikPage() {
                 <p className={`text-sm font-medium ${g.done ? "text-slate-400 line-through" : "text-slate-900"}`}>
                   {g.title} <span className="text-xs text-slate-500">· {g.ownerName}</span>
                 </p>
-                <p className="text-xs text-slate-500">{g.target}{g.deadline ? ` · target ${fmtDate(g.deadline)}` : ""}</p>
+                <p className="text-xs text-slate-500">{g.target}{g.deadline ? ` · due ${fmtDate(g.deadline)}` : ""}</p>
               </div>
             </li>
           ))}
@@ -158,16 +158,16 @@ export default async function FisikPage() {
 
       {/* History */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">Riwayat Latihan</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">Workout history</h2>
         {logs.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada latihan.</p>
+          <p className="text-sm text-slate-500">No workouts logged yet.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {logs.map((l) => (
               <li key={l.id} className="flex items-center justify-between py-3">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">{l.type} · {l.duration} menit</p>
-                  <p className="text-xs text-slate-500">{fmtDate(l.date)} · intensitas {l.intensity}</p>
+                  <p className="text-sm font-semibold text-slate-900">{l.type} · {l.duration} min</p>
+                  <p className="text-xs text-slate-500">{fmtDate(l.date)} · intensity {l.intensity}</p>
                   {l.notes && <p className="mt-0.5 text-sm text-slate-600">{l.notes}</p>}
                 </div>
                 <span className={`pill ${l.intensity === "high" ? "bg-rose-100 text-rose-700" : l.intensity === "medium" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"}`}>

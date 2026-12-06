@@ -50,14 +50,14 @@ export default function EventModal({
     setBusy(false);
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
-      setErr(j.error || "Gagal menyimpan");
+      setErr(j.error || "Could not save this activity.");
       return;
     }
     onSaved();
   }
   async function remove() {
     if (!d.id) return;
-    if (!confirm("Hapus agenda ini?")) return;
+    if (!confirm("Delete this activity?")) return;
     setBusy(true);
     await fetch(`/api/events/${d.id}`, { method: "DELETE" });
     setBusy(false);
@@ -65,20 +65,20 @@ export default function EventModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" onClick={onClose}>
-      <div className="card max-h-[90vh] w-full max-w-lg overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-black/35" onClick={onClose}>
+      <aside className="absolute inset-y-0 right-0 w-full max-w-lg overflow-y-auto border-l border-slate-200 bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">{d.id ? "Edit Agenda" : "Agenda Baru"}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">✕</button>
+          <h2 className="text-lg font-semibold text-slate-900">{d.id ? "Edit activity" : "New activity"}</h2>
+          <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-slate-600">✕</button>
         </div>
 
         <div className="space-y-3">
           <div>
-            <label className="label">Judul</label>
+            <label className="label">Title</label>
             <input className="input" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} autoFocus />
           </div>
           <div>
-            <label className="label">Kategori</label>
+            <label className="label">Category</label>
             <select className="input" value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}>
               {Object.entries(CATEGORY_META).map(([k, m]) => (
                 <option key={k} value={k}>{m.emoji} {m.label}</option>
@@ -87,11 +87,11 @@ export default function EventModal({
           </div>
           <div className="flex items-center gap-2">
             <input id="allday" type="checkbox" checked={d.allDay} onChange={(e) => setD({ ...d, allDay: e.target.checked })} />
-            <label htmlFor="allday" className="text-sm text-slate-700">Sepanjang hari</label>
+            <label htmlFor="allday" className="text-sm text-slate-700">All day</label>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">Mulai</label>
+              <label className="label">Start</label>
               <input
                 className="input"
                 type={d.allDay ? "date" : "datetime-local"}
@@ -100,7 +100,7 @@ export default function EventModal({
               />
             </div>
             <div>
-              <label className="label">Selesai</label>
+              <label className="label">End</label>
               <input
                 className="input"
                 type={d.allDay ? "date" : "datetime-local"}
@@ -110,15 +110,15 @@ export default function EventModal({
             </div>
           </div>
           <div>
-            <label className="label">Lokasi</label>
-            <input className="input" value={d.location} onChange={(e) => setD({ ...d, location: e.target.value })} placeholder="GMS Yogyakarta / Zoom / Rumah" />
+            <label className="label">Location</label>
+            <input className="input" value={d.location} onChange={(e) => setD({ ...d, location: e.target.value })} placeholder="Church / video call / home" />
           </div>
           <div>
-            <label className="label">Deskripsi</label>
+            <label className="label">Description</label>
             <textarea className="input" rows={2} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
           </div>
           <div>
-            <label className="label">Peserta</label>
+            <label className="label">People</label>
             <div className="flex flex-wrap gap-2">
               {people.map((p) => {
                 const on = d.attendeeIds.includes(p.id);
@@ -146,19 +146,19 @@ export default function EventModal({
             <div>
               {d.id && (
                 <button onClick={remove} disabled={busy} className="btn-ghost !text-rose-600 hover:!bg-rose-50">
-                  Hapus
+                  Delete
                 </button>
               )}
             </div>
             <div className="flex gap-2">
-              <button onClick={onClose} className="btn-ghost">Batal</button>
+              <button onClick={onClose} className="btn-ghost">Cancel</button>
               <button onClick={save} disabled={busy || !d.title} className="btn-primary">
-                {busy ? "Menyimpan…" : "Simpan"}
+                {busy ? "Saving…" : "Save"}
               </button>
             </div>
           </div>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

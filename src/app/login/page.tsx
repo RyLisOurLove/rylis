@@ -31,23 +31,23 @@ export default async function LoginPage({
           <div className="mb-2 text-5xl">💞</div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">RyLis</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Ryan &amp; Lisa — bermanfaat, bertumbuh, berdampak.
+            Ryan &amp; Lisa — live well, grow together, make an impact.
           </p>
         </div>
 
         {sp.error && (
           <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-            Login ID atau password salah.
+            The login ID or password is incorrect.
           </div>
         )}
         {sp.reset && (
           <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-            Jika ID akun cocok, kata sandi sudah diperbarui. Silakan masuk.
+            If the account ID matched, the password has been updated. You can sign in now.
           </div>
         )}
         {sp.changed && (
           <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-            Kata sandi berhasil diganti. Masuk kembali dengan kata sandi baru.
+            Password changed. Sign in again with your new password.
           </div>
         )}
 
@@ -58,7 +58,7 @@ export default async function LoginPage({
               name="loginId"
               required
               autoFocus
-              placeholder="ryan / lisa"
+              placeholder="ryan or lisa"
               className="input"
             />
           </div>
@@ -66,11 +66,11 @@ export default async function LoginPage({
             <label className="label">Password</label>
             <input name="password" type="password" required className="input" />
           </div>
-          <button className="btn-primary w-full !py-2.5">Masuk</button>
+          <button className="btn-primary w-full !py-2.5">Sign in</button>
         </form>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <p>ID akun: Ryan <code>ryan</code> · Lisa <code>lisa</code></p>
-          <a href="/login/reset-password" className="font-medium text-brand-700 hover:underline">Lupa kata sandi?</a>
+          <p>Account IDs: Ryan <code>ryan</code> · Lisa <code>lisa</code></p>
+          <a href="/login/reset-password" className="font-medium text-brand-700 hover:underline">Forgot password?</a>
         </div>
       </div>
     </main>

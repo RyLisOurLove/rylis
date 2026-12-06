@@ -140,7 +140,7 @@ export default async function VisionPage({
       <header>
         <h1 className="text-3xl font-bold text-slate-900">✨ Vision &amp; Wishlist</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Mimpi besar yang menggerakkan, dan langkah-langkah kecil yang melaluinya.
+          Big dreams to inspire you, with small steps to help you get there.
         </p>
       </header>
 

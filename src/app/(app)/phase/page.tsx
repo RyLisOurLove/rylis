@@ -48,8 +48,8 @@ export default async function PhasePage() {
       <header>
         <h1 className="text-3xl font-bold text-slate-900">🌊 Life Phase</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Fase hidup yang sedang berjalan. Setiap saran agent — prioritas, jadwal, fokus —
-          akan menyesuaikan konteks ini. Update kapan saja kondisi berubah signifikan.
+          This describes the season of life you are in. Agent suggestions for priorities, schedules, and focus
+          use this context. Update it whenever circumstances change significantly.
         </p>
       </header>
 
@@ -58,131 +58,131 @@ export default async function PhasePage() {
           <div className="bg-gradient-to-r from-brand-100 to-violet-100 px-5 py-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-brand-700">Fase aktif</p>
+                <p className="text-[10px] uppercase tracking-wider text-brand-700">Current phase</p>
                 <h2 className="text-2xl font-bold text-slate-900">{active.name}</h2>
-                <p className="text-xs text-slate-600">Mulai {fmtDate(active.startedAt)} · energi {active.energyLevel}</p>
+                <p className="text-xs text-slate-600">Started {fmtDate(active.startedAt)} · energy {active.energyLevel}</p>
               </div>
             </div>
           </div>
           <div className="grid gap-4 p-5 sm:grid-cols-2">
-            <Field label="Situasi" value={active.situation} />
-            <Field label="Pekerjaan aktif" value={active.currentWork} />
-            <Field label="Goals fase ini" value={active.goals} />
+            <Field label="Situation" value={active.situation} />
+            <Field label="Current work" value={active.currentWork} />
+            <Field label="Goals for this phase" value={active.goals} />
             <Field label="Constraints / non-negotiable" value={active.constraints} />
             {active.fixedIncomeIdr && (
-              <Field label="Fixed income saat ini" value={`Rp ${active.fixedIncomeIdr.toLocaleString("id-ID")}`} />
+              <Field label="Current fixed income" value={`Rp ${active.fixedIncomeIdr.toLocaleString("id-ID")}`} />
             )}
             {active.incomeTargetIdr && (
-              <Field label="Target income/bulan" value={`Rp ${active.incomeTargetIdr.toLocaleString("id-ID")}`} />
+              <Field label="Monthly income target" value={`Rp ${active.incomeTargetIdr.toLocaleString("id-ID")}`} />
             )}
             {active.incomeFloorIdr && (
-              <Field label="Income minimum" value={`Rp ${active.incomeFloorIdr.toLocaleString("id-ID")}`} />
+              <Field label="Minimum income" value={`Rp ${active.incomeFloorIdr.toLocaleString("id-ID")}`} />
             )}
-            {active.notes && <Field label="Catatan" value={active.notes} />}
+            {active.notes && <Field label="Notes" value={active.notes} />}
           </div>
         </section>
       )}
 
       <section className="card p-5">
         <h2 className="mb-3 text-lg font-semibold text-slate-900">
-          {active ? "Pindah ke Fase Baru" : "Mulai Fase Pertama"}
+          {active ? "Move to a new phase" : "Start your first phase"}
         </h2>
         <p className="mb-4 text-xs text-slate-500">
-          Pindah fase ketika: kehilangan/dapat pekerjaan baru, target income berubah signifikan,
-          fase hidup berbeda (mis. fase persiapan menikah, fase parenting, fase rebuild dll).
+          Start a new phase after a major change: a new job, a significant income shift, or a different season
+          such as preparing for marriage, parenting, or rebuilding.
         </p>
         <form action={setPhase} className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="label">Nama fase</label>
+            <label className="label">Phase name</label>
             <input
               name="name"
               required
-              placeholder="Contoh: Bridging — Cari side hustle setelah kehilangan klien retainer"
+              placeholder="Example: Bridging — finding side work after losing a retainer client"
               className="input"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="label">Situasi sekarang (yang sedang terjadi)</label>
+            <label className="label">Current situation</label>
             <textarea
               name="situation"
               rows={3}
-              placeholder="Contoh: Salah satu kerjaan utama saya berhenti per Mei. Income drop 60%. Ada tabungan untuk 2 bulan. Lisa masih kuliah PPK psikolog, belum bisa generate income besar."
+              placeholder="Example: One of my main jobs ended in May. Income is down 60%. We have two months of savings. Lisa is still studying psychology and cannot earn much yet."
               className="input"
             />
           </div>
 
           <div>
-            <label className="label">Pekerjaan/proyek aktif</label>
+            <label className="label">Current work / projects</label>
             <textarea
               name="currentWork"
               rows={3}
-              placeholder="Contoh:
-- Creative agency (~20 jam/minggu, retainer 3 klien)
-- Freelance video edit (~5 jam/minggu, on-demand)"
+              placeholder="Example:
+- Creative agency (~20 hours/week, 3 retainer clients)
+- Freelance video editing (~5 hours/week, on demand)"
               className="input"
             />
           </div>
 
           <div>
-            <label className="label">Goals fase ini (top 3-5)</label>
+            <label className="label">Goals for this phase (top 3–5)</label>
             <textarea
               name="goals"
               rows={3}
-              placeholder="Contoh:
-1. Replace lost income dalam 60 hari
-2. Launch 1 produk digital (template Notion)
-3. Bangun email list 200 subscribers"
+              placeholder="Example:
+1. Replace lost income within 60 days
+2. Launch one digital product (Notion template)
+3. Build an email list of 200 subscribers"
               className="input"
             />
           </div>
 
           <div>
-            <label className="label">Constraints / non-negotiable</label>
+            <label className="label">Constraints / non-negotiables</label>
             <textarea
               name="constraints"
               rows={3}
-              placeholder="Contoh:
-- Mezbah keluarga Selasa malam wajib
-- Pagi 06.00 saat teduh
-- Sabtu off untuk Lisa
-- Cap 6 jam screen time/hari"
+              placeholder="Example:
+- Family altar on Tuesday evening
+- Quiet time at 6:00 AM
+- Lisa is off on Saturdays
+- Limit screen time to six hours/day"
               className="input"
             />
           </div>
 
           <div>
-            <label className="label">Energy level baseline</label>
+            <label className="label">Baseline energy level</label>
             <select name="energyLevel" defaultValue="medium" className="input">
-              <option value="high">High — sanggup heavy lifting daily</option>
-              <option value="medium">Medium — paced work, normal</option>
-              <option value="low">Low — recovery mode, batasi commitment</option>
+              <option value="high">High — can take on demanding work</option>
+              <option value="medium">Medium — steady, normal pace</option>
+              <option value="low">Low — recovery mode, limit commitments</option>
             </select>
           </div>
 
           <div>
-            <label className="label">Fixed income saat ini (IDR/bulan)</label>
+            <label className="label">Current fixed income (IDR/month)</label>
             <input type="number" name="fixedIncomeIdr" placeholder="4500000" className="input" />
           </div>
 
           <div>
-            <label className="label">Target income/bulan (IDR)</label>
+            <label className="label">Monthly income target (IDR)</label>
             <input type="number" name="incomeTargetIdr" placeholder="15000000" className="input" />
           </div>
 
           <div>
-            <label className="label">Income floor (minimum bertahan)</label>
+            <label className="label">Income floor (minimum needed)</label>
             <input type="number" name="incomeFloorIdr" placeholder="8000000" className="input" />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="label">Catatan bebas</label>
+            <label className="label">Additional notes</label>
             <textarea name="notes" rows={2} className="input" />
           </div>
 
           <div className="sm:col-span-2">
             <button className="btn-primary">
-              {active ? "Pindah fase (fase aktif akan diarsipkan)" : "Set fase aktif"}
+              {active ? "Start new phase (current phase will be archived)" : "Set current phase"}
             </button>
           </div>
         </form>
@@ -190,7 +190,7 @@ export default async function PhasePage() {
 
       {history.length > 0 && (
         <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">Riwayat Fase</h2>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">Phase history</h2>
           <ul className="divide-y divide-slate-100">
             {history.map((p) => (
               <li key={p.id} className="py-3">

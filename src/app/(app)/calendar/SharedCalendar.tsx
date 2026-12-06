@@ -25,17 +25,17 @@ type View = "day" | "week" | "month";
 export const CATEGORY_META: Record<string, { emoji: string; block: string; dot: string; label: string }> = {
   spiritual: { emoji: "🙏", label: "Spiritual", block: "bg-amber-100 text-amber-800 ring-amber-200", dot: "bg-amber-500" },
   mental: { emoji: "🧠", label: "Mental", block: "bg-sky-100 text-sky-800 ring-sky-200", dot: "bg-sky-500" },
-  fisik: { emoji: "💪", label: "Fisik", block: "bg-emerald-100 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
-  finansial: { emoji: "💰", label: "Finansial", block: "bg-violet-100 text-violet-800 ring-violet-200", dot: "bg-violet-500" },
-  lainnya: { emoji: "✨", label: "Lainnya", block: "bg-slate-100 text-slate-700 ring-slate-300", dot: "bg-slate-500" },
+  fisik: { emoji: "💪", label: "Physical", block: "bg-emerald-100 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
+  finansial: { emoji: "💰", label: "Financial", block: "bg-violet-100 text-violet-800 ring-violet-200", dot: "bg-violet-500" },
+  lainnya: { emoji: "✨", label: "Other", block: "bg-slate-100 text-slate-700 ring-slate-300", dot: "bg-slate-500" },
 };
 const CATEGORY_KEYS = Object.keys(CATEGORY_META);
 const categoryKey = (value: string) => CATEGORY_META[value] ? value : "lainnya";
 const categoryMeta = (value: string) => CATEGORY_META[categoryKey(value)];
 
 const HOUR_H = 48;
-const DOW = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0,0,0,0); return x; }
 function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate()+n); return x; }
@@ -44,16 +44,18 @@ function sameDay(a: Date, b: Date) { return a.toDateString() === b.toDateString(
 function minutes(d: Date) { return d.getHours()*60 + d.getMinutes(); }
 function fmtTime(d: Date) { return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
 
-export default function SharedCalendar({ people, meId }: { people: Person[]; meId: string }) {
+export default function SharedCalendar({ people, meId, initialDate, initialEventId }: { people: Person[]; meId: string; initialDate?: string; initialEventId?: string }) {
   const [view, setView] = useState<View>("week");
-  const [cursor, setCursor] = useState<Date>(() => startOfDay(new Date()));
+  const [cursor, setCursor] = useState<Date>(() => startOfDay(initialDate ? new Date(`${initialDate}T12:00:00`) : new Date()));
   const [events, setEvents] = useState<ApiEvent[]>([]);
   const [draft, setDraft] = useState<EventDraft | null>(null);
   const [readingDialog, setReadingDialog] = useState<BibleReading | null>(null);
   const [visibleCategories, setVisibleCategories] = useState<Record<string, boolean>>(
     Object.fromEntries(CATEGORY_KEYS.map((key) => [key, true])),
   );
+  const [sidebarVisible, setSidebarVisible] = useState(true);
   const gridRef = useRef<HTMLDivElement>(null);
+  const pendingEventId = useRef(initialEventId);
   const now = new Date();
 
   useEffect(() => {
@@ -83,6 +85,15 @@ export default function SharedCalendar({ people, meId }: { people: Person[]; meI
   }, [days]);
 
   useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    if (!pendingEventId.current || events.length === 0) return;
+    const match = events.find((event) => event.id === pendingEventId.current);
+    if (!match) return;
+    pendingEventId.current = undefined;
+    openFromAgenda(match);
+    // Open the event once the requested calendar range has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events]);
   useEffect(() => {
     if ((view === "week" || view === "day") && gridRef.current) gridRef.current.scrollTop = 7 * HOUR_H;
   }, [view]);
@@ -115,6 +126,10 @@ export default function SharedCalendar({ people, meId }: { people: Person[]; meI
       attendeeIds: [meId],
     });
   }
+  function openFromAgenda(ev: ApiEvent) {
+    if (ev.bibleReadingDay) setReadingDialog(ev.bibleReadingDay);
+    else setDraft({ id: ev.id, title: ev.title, description: ev.description ?? "", category: categoryKey(ev.category), allDay: ev.allDay, startAt: ev.startAt, endAt: ev.endAt, location: ev.location ?? "", attendeeIds: ev.attendees.map((a) => a.user.id) });
+  }
   function openEdit(ev: ApiEvent) {
     if (ev.bibleReadingDay) {
       setReadingDialog(ev.bibleReadingDay);
@@ -135,10 +150,10 @@ export default function SharedCalendar({ people, meId }: { people: Person[]; meI
 
   return (
     <div className="space-y-3">
-      <div className="space-y-2">
-        <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button onClick={() => setCursor(startOfDay(new Date()))} className="btn-ghost !py-1 !text-xs">Hari ini</button>
+      <div className="flex flex-wrap items-center gap-1.5">
+          <h2 className="mr-auto text-lg font-semibold text-slate-900">{title}</h2>
+          <button onClick={() => setSidebarVisible((visible) => !visible)} className="btn-ghost !py-1 !text-xs">{sidebarVisible ? "Hide activity list" : "Show activity list"}</button>
+          <button onClick={() => setCursor(startOfDay(new Date()))} className="btn-ghost !py-1 !text-xs">Today</button>
           <div className="flex overflow-hidden rounded-lg border border-slate-200">
             <button onClick={() => navigate(-1)} className="px-2.5 py-1.5 text-slate-500 hover:bg-slate-50">‹</button>
             <button onClick={() => navigate(1)} className="border-l border-slate-200 px-2.5 py-1.5 text-slate-500 hover:bg-slate-50">›</button>
@@ -146,13 +161,11 @@ export default function SharedCalendar({ people, meId }: { people: Person[]; meI
           <div className="flex overflow-hidden rounded-lg border border-slate-200 text-xs font-medium">
             {(["day","week","month"] as View[]).map((v) => (
               <button key={v} onClick={() => setView(v)} className={`px-2.5 py-1.5 capitalize ${view===v ? "bg-brand-600 text-white" : "text-slate-500 hover:bg-slate-50"}`}>
-                {v === "day" ? "Hari" : v === "week" ? "Minggu" : "Bulan"}
+                {v === "day" ? "Day" : v === "week" ? "Week" : "Month"}
               </button>
             ))}
           </div>
-          <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary ml-auto !py-1.5 !text-xs">+ Agenda</button>
-        </div>
-        <div className="flex flex-wrap gap-1.5" aria-label="Tampilkan kategori kalender">
+          <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary !py-1.5 !text-xs">+ Activity</button>
           {CATEGORY_KEYS.map((key) => {
             const meta = CATEGORY_META[key];
             const active = visibleCategories[key];
@@ -164,27 +177,22 @@ export default function SharedCalendar({ people, meId }: { people: Person[]; meI
               </button>
             );
           })}
-        </div>
       </div>
 
-      {view === "month" ? (
-        <MonthGrid days={days} cursorMonth={cursor.getMonth()} events={visibleEvents} now={now}
-          onAdd={(d) => openNew(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0), false)}
-          onOpen={openEdit} />
-      ) : (
-        <div className="flex flex-col gap-3 lg:flex-row">
-          <div className="hidden lg:block lg:w-56 lg:shrink-0">
+      <div className="flex flex-col gap-3 lg:flex-row">
+          {sidebarVisible && <aside className="w-full shrink-0 space-y-3 lg:w-56">
             <MiniMonth cursor={cursor} events={visibleEvents} now={now} onPick={(d) => setCursor(startOfDay(d))} />
-            <Legend />
-          </div>
+            <ActivityList events={visibleEvents} onOpen={openFromAgenda} />
+          </aside>}
           <div className="min-w-0 flex-1">
+            {view === "month" ? <MonthGrid days={days} cursorMonth={cursor.getMonth()} events={visibleEvents} now={now}
+              onAdd={(d) => openNew(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0), false)} onOpen={openEdit} /> :
             <TimeGrid gridRef={gridRef} days={days} events={visibleEvents} now={now}
               onAddSlot={(d, h) => openNew(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, 0))}
               onAddAllDay={(d) => openNew(startOfDay(d), true)}
-              onOpen={openEdit} />
+              onOpen={openEdit} />}
           </div>
-        </div>
-      )}
+      </div>
 
       {draft && (
         <EventModal
@@ -195,31 +203,34 @@ export default function SharedCalendar({ people, meId }: { people: Person[]; meI
         />
       )}
       {readingDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" onClick={() => setReadingDialog(null)}>
-          <div className="card max-h-[90vh] w-full max-w-xl overflow-y-auto p-4" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/35" onClick={() => setReadingDialog(null)}>
+          <aside className="absolute inset-y-0 right-0 w-full max-w-xl overflow-y-auto border-l border-slate-200 bg-white p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">🙏 Bacaan Alkitab</h2>
-              <button type="button" onClick={() => setReadingDialog(null)} className="text-slate-400 hover:text-slate-600" aria-label="Tutup">✕</button>
+              <h2 className="text-lg font-semibold text-slate-900">🙏 Bible reading</h2>
+              <button type="button" onClick={() => setReadingDialog(null)} className="text-slate-400 hover:text-slate-600" aria-label="Close">✕</button>
             </div>
             <BibleReadingCard reading={readingDialog} currentUserId={meId} />
-          </div>
+          </aside>
         </div>
       )}
     </div>
   );
 }
 
-function Legend() {
+function ActivityList({ events, onOpen }: { events: ApiEvent[]; onOpen: (event: ApiEvent) => void }) {
+  const sorted = [...events].sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
   return (
-    <div className="card mt-3 p-3">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Kategori</p>
-      <ul className="space-y-1 text-xs">
-        {Object.entries(CATEGORY_META).map(([k, m]) => (
-          <li key={k} className="flex items-center gap-2">
-            <span className={`h-2 w-2 rounded-full ${m.dot}`} /> {m.emoji} {m.label}
-          </li>
-        ))}
-      </ul>
+    <div className="card p-3">
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Activities</p>
+      {sorted.length === 0 ? <p className="text-xs text-slate-500">No activities in this view.</p> : <ul className="max-h-96 space-y-1 overflow-y-auto">
+        {sorted.map((event) => {
+          const meta = categoryMeta(event.category);
+          const when = new Date(event.startAt);
+          return <li key={event.id}><button onClick={() => onOpen(event)} className="flex w-full items-start gap-2 rounded-lg px-1.5 py-2 text-left hover:bg-slate-50">
+            <span className="mt-0.5">{meta.emoji}</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-800">{event.title}</span><span className="block text-[10px] text-slate-500">{when.toLocaleDateString("en-US", { month: "short", day: "numeric" })}{!event.allDay && ` · ${fmtTime(when)}`}</span></span>
+          </button></li>;
+        })}
+      </ul>}
     </div>
   );
 }

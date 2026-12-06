@@ -125,9 +125,9 @@ export default async function FinansialPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold text-slate-900">💰 Finansial</h1>
+        <h1 className="text-3xl font-bold text-slate-900">💰 Financial</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Penatalayanan bersama — pemasukan, pengeluaran, budget, aset, dan rencana ke depan.
+          Shared stewardship — income, expenses, budgets, assets, and future plans.
         </p>
       </header>
 
@@ -135,16 +135,16 @@ export default async function FinansialPage() {
         <Stat label={`Income (${mk})`} value={idr(income)} tone="emerald" />
         <Stat label={`Expense (${mk})`} value={idr(expense)} tone="rose" />
         <Stat label="Net cashflow" value={idr(net)} tone={net >= 0 ? "emerald" : "rose"} />
-        <Stat label="Total aset" value={idr(totalAssets)} tone="violet" />
+        <Stat label="Total assets" value={idr(totalAssets)} tone="violet" />
       </div>
 
       {/* Survival projection — visible whenever a Life Phase is set */}
       {phase && (
         <section className="card overflow-hidden">
           <div className="border-b border-slate-200 bg-gradient-to-r from-amber-50 to-rose-50 px-5 py-3">
-            <h2 className="text-lg font-semibold text-slate-900">🛟 Proyeksi Survival</h2>
+            <h2 className="text-lg font-semibold text-slate-900">🛟 Runway projection</h2>
             <p className="text-xs text-slate-600">
-              Berdasarkan fase{" "}
+              Based on phase{" "}
               <Link href="/phase" className="font-medium text-brand-700 hover:underline">
                 {phase.name}
               </Link>
@@ -152,31 +152,31 @@ export default async function FinansialPage() {
           </div>
           <div className="grid gap-4 p-5 sm:grid-cols-3">
             <ProjItem
-              label="Fixed income / bulan"
+              label="Fixed income / month"
               value={fixedIncome !== null ? idr(fixedIncome) : "—"}
-              hint={fixedIncome === null ? "Set di Life Phase" : undefined}
+              hint={fixedIncome === null ? "Set this in Life Phase" : undefined}
             />
             <ProjItem
               label={`Planned burn (budget ${mk})`}
               value={plannedBurn > 0 ? idr(plannedBurn) : "—"}
-              hint={plannedBurn === 0 ? "Set budget dulu di bawah" : undefined}
+              hint={plannedBurn === 0 ? "Set a budget below" : undefined}
             />
             <ProjItem
-              label="Gap bulanan"
+              label="Monthly gap"
               value={monthlyGap !== null ? `${monthlyGap >= 0 ? "+" : "−"}${idr(Math.abs(monthlyGap))}` : "—"}
               tone={monthlyGap !== null ? (monthlyGap >= 0 ? "good" : "bad") : undefined}
             />
-            <ProjItem label="Aset likuid (cash + investasi)" value={idr(liquidAssets)} />
+            <ProjItem label="Liquid assets (cash + investments)" value={idr(liquidAssets)} />
             <ProjItem
               label="Runway"
               value={
                 monthlyGap === null
                   ? "—"
                   : monthlyGap >= 0
-                    ? "∞ (cashflow positif)"
+                    ? "∞ (positive cash flow)"
                     : runwayMonths !== null
-                      ? `${runwayMonths} bulan`
-                      : "0 bulan — tanpa buffer"
+                      ? `${runwayMonths} months`
+                      : "0 months — no buffer"
               }
               tone={
                 monthlyGap === null
@@ -187,15 +187,15 @@ export default async function FinansialPage() {
               }
             />
             <ProjItem
-              label="Income tambahan untuk break-even"
-              value={monthlyGap !== null && monthlyGap < 0 ? `≥ ${idr(-monthlyGap)} / bulan` : "Tidak perlu 🎉"}
+              label="Additional income to break even"
+              value={monthlyGap !== null && monthlyGap < 0 ? `≥ ${idr(-monthlyGap)} / month` : "Not needed 🎉"}
               tone={monthlyGap !== null && monthlyGap < 0 ? "bad" : "good"}
             />
           </div>
           {monthlyGap !== null && monthlyGap < 0 && (
             <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-xs text-slate-600">
-              💡 Setiap pemasukan tambahan yang tercatat akan memperlihatkan progress menuju break-even.
-              Catat semua transaksi supaya proyeksi makin akurat, dan update nilai aset secara berkala.
+              💡 Any additional income you record will show progress toward breaking even.
+              Log every transaction to improve the projection, and update asset values regularly.
             </div>
           )}
         </section>
@@ -203,52 +203,52 @@ export default async function FinansialPage() {
 
       {/* Add transaction */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">➕ Catat Transaksi</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">➕ Log a transaction</h2>
         <form action={addTxn} className="grid gap-3 sm:grid-cols-4">
           <div>
-            <label className="label">Tanggal</label>
+            <label className="label">Date</label>
             <input type="date" name="date" defaultValue={toInputDate(new Date())} required className="input" />
           </div>
           <div>
-            <label className="label">Jenis</label>
+            <label className="label">Type</label>
             <select name="kind" className="input">
               <option value="expense">Pengeluaran</option>
               <option value="income">Pemasukan</option>
             </select>
           </div>
           <div>
-            <label className="label">Kategori</label>
-            <input name="category" required placeholder="Makan / Transport / Gaji" className="input" />
+            <label className="label">Category</label>
+            <input name="category" required placeholder="Food / Transport / Salary" className="input" />
           </div>
           <div>
-            <label className="label">Jumlah (Rp)</label>
+            <label className="label">Amount (IDR)</label>
             <input type="number" name="amount" min={1} required className="input" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Deskripsi</label>
+            <label className="label">Description</label>
             <input name="description" required className="input" />
           </div>
           <div>
-            <label className="label">Akun</label>
-            <input name="account" placeholder="BCA / Cash / GoPay" className="input" />
+            <label className="label">Account</label>
+            <input name="account" placeholder="Bank / Cash / e-wallet" className="input" />
           </div>
           <div className="flex items-end">
-            <button className="btn-primary w-full">Simpan</button>
+            <button className="btn-primary w-full">Save transaction</button>
           </div>
         </form>
       </section>
 
       {/* Budget */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">📊 Budget Bulan {mk}</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">📊 Budget · {mk}</h2>
         <form action={addBudget} className="mb-4 grid gap-3 sm:grid-cols-4">
           <input type="hidden" name="month" value={mk} />
           <div className="sm:col-span-2">
-            <label className="label">Kategori</label>
-            <input name="category" required placeholder="Makan" className="input" />
+            <label className="label">Category</label>
+            <input name="category" required placeholder="Food" className="input" />
           </div>
           <div>
-            <label className="label">Limit (Rp)</label>
+            <label className="label">Limit (IDR)</label>
             <input type="number" name="limit" required className="input" />
           </div>
           <div className="flex items-end">
@@ -257,7 +257,7 @@ export default async function FinansialPage() {
         </form>
 
         {budgets.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada budget. Set kategori utama dulu.</p>
+          <p className="text-sm text-slate-500">No budgets yet. Add your main categories to get started.</p>
         ) : (
           <ul className="space-y-3">
             {budgets.map((b) => {
@@ -274,7 +274,7 @@ export default async function FinansialPage() {
                       </span>
                       <form action={delBudget}>
                         <input type="hidden" name="id" value={b.id} />
-                        <button className="text-slate-300 transition hover:text-rose-500" title="Hapus budget" aria-label={`Hapus budget ${b.category}`}>
+                        <button className="text-slate-300 transition hover:text-rose-500" title="Delete budget" aria-label={`Delete budget ${b.category}`}>
                           ✕
                         </button>
                       </form>
@@ -295,14 +295,14 @@ export default async function FinansialPage() {
 
       {/* Aset */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">🏦 Aset</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">🏦 Assets</h2>
         <form action={addAsset} className="mb-4 grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
-            <label className="label">Nama</label>
+            <label className="label">Name</label>
             <input name="name" required placeholder="Tabungan BCA" className="input" />
           </div>
           <div>
-            <label className="label">Jenis</label>
+            <label className="label">Type</label>
             <select name="kind" className="input">
               <option value="cash">Cash</option>
               <option value="investment">Investasi</option>
@@ -311,27 +311,27 @@ export default async function FinansialPage() {
             </select>
           </div>
           <div>
-            <label className="label">Nilai (Rp)</label>
+            <label className="label">Value (IDR)</label>
             <input type="number" name="value" required className="input" />
           </div>
           <div className="sm:col-span-3">
-            <label className="label">Catatan</label>
+            <label className="label">Note</label>
             <input name="note" className="input" />
           </div>
           <div className="flex items-end">
-            <button className="btn-primary w-full">Tambah aset</button>
+            <button className="btn-primary w-full">Add asset</button>
           </div>
         </form>
 
         {assets.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada aset tercatat.</p>
+          <p className="text-sm text-slate-500">No assets recorded yet.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {assets.map((a) => (
               <li key={a.id} className="flex items-center gap-3 py-3">
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-slate-900">{a.name}</p>
-                  <p className="text-xs text-slate-500">{a.kind}{a.note ? ` · ${a.note}` : ""}</p>
+                    <p className="text-xs text-slate-500">{a.kind}{a.note ? ` · ${a.note}` : ""}</p>
                 </div>
                 <form action={updateAsset} className="flex items-center gap-2">
                   <input type="hidden" name="id" value={a.id} />
@@ -354,15 +354,15 @@ export default async function FinansialPage() {
         <h2 className="mb-3 text-lg font-semibold text-slate-900">🎯 Financial Goals</h2>
         <form action={addGoal} className="mb-4 grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
-            <label className="label">Tujuan</label>
-            <input name="title" required placeholder="DP Rumah" className="input" />
+            <label className="label">Goal</label>
+            <input name="title" required placeholder="Home down payment" className="input" />
           </div>
           <div>
-            <label className="label">Target (Rp)</label>
+            <label className="label">Target (IDR)</label>
             <input type="number" name="targetAmt" required className="input" />
           </div>
           <div>
-            <label className="label">Saat ini</label>
+            <label className="label">Current amount</label>
             <input type="number" name="currentAmt" defaultValue={0} className="input" />
           </div>
           <div>
@@ -370,11 +370,11 @@ export default async function FinansialPage() {
             <input type="date" name="deadline" className="input" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Catatan</label>
+            <label className="label">Notes</label>
             <input name="note" className="input" />
           </div>
           <div className="flex items-end">
-            <button className="btn-primary w-full">Tambah</button>
+            <button className="btn-primary w-full">Add goal</button>
           </div>
         </form>
 
@@ -408,9 +408,9 @@ export default async function FinansialPage() {
 
       {/* Recent Txns */}
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">Transaksi Terbaru</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">Recent transactions</h2>
         {allTxns.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada transaksi.</p>
+          <p className="text-sm text-slate-500">No transactions yet.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {allTxns.map((t) => (

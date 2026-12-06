@@ -17,6 +17,9 @@ model User {
   emoji         String   @default("🌸")
   passwordHash  String
   sessionVersion Int     @default(0)
+  vaultPinHash   String?
+  vaultPinFailures Int    @default(0)
+  vaultLockedUntil DateTime?
   createdAt     DateTime @default(now())
 
   // back-relations

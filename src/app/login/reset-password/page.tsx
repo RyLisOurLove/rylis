@@ -40,37 +40,37 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
   }
 
   const errorText: Record<string, string> = {
-    setup: "Pemulihan belum disiapkan. Pemilik RyLis perlu mengatur RYLIS_PASSWORD_RESET_CODE di environment server.",
-    code: "Kode pemulihan tidak cocok.",
-    password: "Kata sandi harus minimal 12 karakter, maksimal 72 byte UTF-8, dan konfirmasinya harus sama.",
+    setup: "Recovery is not configured. A RyLis owner must set RYLIS_PASSWORD_RESET_CODE in the server environment.",
+    code: "The recovery code is incorrect.",
+    password: "Use at least 12 characters, no more than 72 UTF-8 bytes, and matching passwords.",
   };
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="card w-full max-w-md p-7">
-        <a href="/login" className="text-xs font-medium text-brand-700 hover:underline">← Kembali ke login</a>
-        <h1 className="mt-4 text-2xl font-bold text-slate-900">Pulihkan kata sandi</h1>
-        <p className="mt-1 text-sm text-slate-600">Masukkan ID akun, kode pemulihan RyLis, dan kata sandi baru.</p>
-        {params.error && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorText[params.error] ?? "Pemulihan belum berhasil."}</p>}
+        <a href="/login" className="text-xs font-medium text-brand-700 hover:underline">← Back to sign in</a>
+        <h1 className="mt-4 text-2xl font-bold text-slate-900">Reset your password</h1>
+        <p className="mt-1 text-sm text-slate-600">Enter your account ID, RyLis recovery code, and a new password.</p>
+        {params.error && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorText[params.error] ?? "Password reset was not successful."}</p>}
         {!resetEnabled ? (
           <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
-            <p className="font-semibold">Pemulihan kata sandi belum diaktifkan.</p>
-            <p className="mt-1">Pemilik RyLis perlu menyiapkan kode pemulihan di hosting sebelum formulir ini dapat digunakan. Kata sandi belum diubah.</p>
+            <p className="font-semibold">Password recovery is not enabled.</p>
+            <p className="mt-1">A RyLis owner must configure a recovery code in hosting before this form can be used. Your password has not been changed.</p>
           </div>
         ) : <form action={resetPassword} className="mt-5 space-y-3">
-          <label className="label block">Login ID
-            <input name="loginId" placeholder="ryan atau lisa" autoComplete="username" required className="input mt-1" />
+          <label className="label block">Account ID
+            <input name="loginId" placeholder="ryan or lisa" autoComplete="username" required className="input mt-1" />
           </label>
-          <label className="label block">Kode pemulihan
+          <label className="label block">Recovery code
             <input name="recoveryCode" type="password" autoComplete="off" required className="input mt-1" />
           </label>
-          <label className="label block">Kata sandi baru
+          <label className="label block">New password
             <input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={72} required className="input mt-1" />
           </label>
-          <label className="label block">Ulangi kata sandi baru
+          <label className="label block">Confirm new password
             <input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={72} required className="input mt-1" />
           </label>
-          <button className="btn-primary w-full">Simpan kata sandi baru</button>
+          <button className="btn-primary w-full">Set new password</button>
         </form>}
       </div>
     </main>

@@ -28,15 +28,15 @@ export default async function BoardGamesPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold text-slate-900">🎲 Board Game Collection</h1>
-        <p className="mt-1 text-sm text-slate-600">Catatan koleksi & wishlist board game Ryan.</p>
+        <h1 className="text-3xl font-bold text-slate-900">🎲 Board Game Notes</h1>
+        <p className="mt-1 text-sm text-slate-600">A shared record of board games you own, want to try, or have played.</p>
       </header>
 
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">Tambah Game</h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">Add a game</h2>
         <form action={add} className="grid gap-3 sm:grid-cols-5">
           <div className="sm:col-span-2">
-            <label className="label">Judul</label>
+            <label className="label">Title</label>
             <input name="title" required className="input" />
           </div>
           <div>
@@ -56,11 +56,11 @@ export default async function BoardGamesPage() {
             </select>
           </div>
           <div className="sm:col-span-4">
-            <label className="label">Catatan</label>
+            <label className="label">Notes</label>
             <input name="note" className="input" />
           </div>
           <div className="flex items-end">
-            <button className="btn-primary w-full">Simpan</button>
+            <button className="btn-primary w-full">Save game</button>
           </div>
         </form>
       </section>
@@ -78,7 +78,7 @@ export default async function BoardGamesPage() {
             {g.note && <p className="mt-2 text-sm text-slate-700">{g.note}</p>}
             <form action={del} className="mt-2">
               <input type="hidden" name="id" value={g.id} />
-              <button className="text-xs text-rose-600 hover:underline">Hapus</button>
+              <button className="text-xs text-rose-600 hover:underline">Delete</button>
             </form>
           </div>
         ))}

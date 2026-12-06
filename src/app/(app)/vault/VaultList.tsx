@@ -23,12 +23,12 @@ export default function VaultList({ entries, onDelete }: {
   }
 
   if (entries.length === 0) {
-    return <p className="text-sm text-slate-500">Belum ada akun tersimpan.</p>;
+    return <p className="text-sm text-slate-500">No accounts saved yet.</p>;
   }
 
   return (
     <section className="card p-5">
-      <h2 className="mb-3 text-lg font-semibold text-slate-900">Daftar Akun</h2>
+      <h2 className="mb-3 text-lg font-semibold text-slate-900">Saved accounts</h2>
       <ul className="divide-y divide-slate-100">
         {entries.map((e) => {
           const shown = reveal[e.id];
@@ -41,7 +41,7 @@ export default function VaultList({ entries, onDelete }: {
                 </div>
                 <form action={onDelete}>
                   <input type="hidden" name="id" value={e.id} />
-                  <button className="text-xs text-rose-600 hover:underline">Hapus</button>
+                  <button className="text-xs text-rose-600 hover:underline">Delete</button>
                 </form>
               </div>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -53,7 +53,7 @@ export default function VaultList({ entries, onDelete }: {
                   copied={copied === e.id+"p"}
                   right={
                     <button onClick={() => setReveal({ ...reveal, [e.id]: !shown })} className="text-xs text-slate-500 hover:text-slate-800">
-                      {shown ? "Sembunyikan" : "Tampilkan"}
+                      {shown ? "Hide" : "Show"}
                     </button>
                   }
                 />
@@ -77,7 +77,7 @@ function FieldRow({ label, value, onCopy, copied, right }: {
       <span className="flex-1 truncate font-mono text-slate-800">{value}</span>
       {right}
       <button onClick={onCopy} className="text-xs text-brand-700 hover:underline">
-        {copied ? "✓ tersalin" : "Salin"}
+        {copied ? "✓ copied" : "Copy"}
       </button>
     </div>
   );

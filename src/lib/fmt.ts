@@ -3,7 +3,7 @@ export function idr(n: number) {
 }
 export function fmtDate(d: Date | string) {
   const x = new Date(d);
-  return x.toLocaleDateString("id-ID", {
+  return x.toLocaleDateString("en-US", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -12,7 +12,7 @@ export function fmtDate(d: Date | string) {
 }
 export function fmtDateShort(d: Date | string) {
   const x = new Date(d);
-  return x.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  return x.toLocaleDateString("en-US", { day: "numeric", month: "short" });
 }
 export function toInputDate(d: Date | string) {
   const x = new Date(d);
