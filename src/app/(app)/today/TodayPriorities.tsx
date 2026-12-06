@@ -14,7 +14,7 @@ export default function TodayPriorities({ priorities, save, toggle, remove }: { 
   const [items, setItems] = useState(() => [1, 2, 3].map((rank) => priorities.find((p) => p.rank === rank) ?? null));
   return <section className="card p-3 sm:p-5">
     <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-base font-semibold text-slate-900">🎯 Today’s top three priorities</h2>
-      {editing ? <button form="today-priorities-form" className="btn-primary !px-3 !py-1.5 !text-xs">Save</button> : <button type="button" onClick={() => { setItems([1, 2, 3].map((rank) => priorities.find((p) => p.rank === rank) ?? null)); setEditing(true); }} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Edit priorities" title="Edit priorities">✎</button>}
+      {editing ? <button form="today-priorities-form" className="btn-primary !px-3 !py-1.5 !text-xs">Save</button> : <button type="button" onClick={(event) => { setItems([1, 2, 3].map((rank) => priorities.find((p) => p.rank === rank) ?? null)); setEditing(true); event.currentTarget.blur(); }} className="rounded-md p-1.5 text-slate-500 active:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400" aria-label="Edit priorities" title="Edit priorities">✎</button>}
     </div>
     {editing ? <form id="today-priorities-form" action={async (formData) => { await save(formData); setEditing(false); }} className="space-y-2">
       {[1, 2, 3].map((rank) => { const item = items[rank - 1]; return <div key={rank} className="flex gap-2">

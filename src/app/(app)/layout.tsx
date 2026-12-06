@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import Sidebar from "./Sidebar";
 import MobileNav from "./MobileNav";
+import ViewAsBanner from "./ViewAsBanner";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -15,7 +16,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <MobileNav user={user} />
-        <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-4 md:px-8 md:pb-8 md:pt-6">{children}</main>
+        <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-4 md:px-8 md:pb-8 md:pt-6">
+          {session.isImpersonating && <ViewAsBanner />}
+          {children}
+        </main>
       </div>
     </div>
   );

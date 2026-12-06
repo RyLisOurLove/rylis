@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import PasswordInput from "@/components/PasswordInput";
 
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await getSession()) redirect("/");
@@ -24,7 +25,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
     const loginId = String(formData.get("loginId") || "").toLowerCase().trim();
     const newPassword = String(formData.get("newPassword") || "");
     const confirmPassword = String(formData.get("confirmPassword") || "");
-    if (newPassword.length < 12 || Buffer.byteLength(newPassword, "utf8") > 72 || newPassword !== confirmPassword) {
+    if (newPassword.length < 6 || Buffer.byteLength(newPassword, "utf8") > 72 || newPassword !== confirmPassword) {
       redirect("/login/reset-password?error=password");
     }
 
@@ -42,7 +43,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
   const errorText: Record<string, string> = {
     setup: "Recovery is not configured. A RyLis owner must set RYLIS_PASSWORD_RESET_CODE in the server environment.",
     code: "The recovery code is incorrect.",
-    password: "Use at least 12 characters, no more than 72 UTF-8 bytes, and matching passwords.",
+    password: "Use at least 6 characters, no more than 72 UTF-8 bytes, and matching passwords.",
   };
 
   return (
@@ -64,12 +65,8 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
           <label className="label block">Recovery code
             <input name="recoveryCode" type="password" autoComplete="off" required className="input mt-1" />
           </label>
-          <label className="label block">New password
-            <input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={72} required className="input mt-1" />
-          </label>
-          <label className="label block">Confirm new password
-            <input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={72} required className="input mt-1" />
-          </label>
+          <PasswordInput label="New password" name="newPassword" autoComplete="new-password" minLength={6} maxLength={72} required />
+          <PasswordInput label="Confirm new password" name="confirmPassword" autoComplete="new-password" minLength={6} maxLength={72} required />
           <button className="btn-primary w-full">Set new password</button>
         </form>}
       </div>

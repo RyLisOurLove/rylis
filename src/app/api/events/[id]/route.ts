@@ -7,11 +7,12 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
   const b = await req.json();
-  const existing = await prisma.event.findUnique({ where: { id }, select: { sourceKey: true } });
+  const existing = await prisma.event.findUnique({ where: { id }, select: { sourceKey: true, visibility: true } });
   if (!existing) return NextResponse.json({ error: "event not found" }, { status: 404 });
   if (existing.sourceKey?.startsWith("bible-reading-v2:")) {
     return NextResponse.json({ error: "reading plan events are managed by the Bible reading plan" }, { status: 409 });
   }
+  if (existing.visibility !== "both" && existing.visibility !== s.loginId) return NextResponse.json({ error: "event not found" }, { status: 404 });
   await prisma.event.update({
     where: { id },
     data: {
@@ -22,6 +23,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
       startAt: new Date(b.startAt),
       endAt: b.endAt ? new Date(b.endAt) : null,
       location: b.location || null,
+      visibility: ["both", "ryan", "lisa"].includes(b.visibility) ? b.visibility : "both",
     },
   });
   // reset attendees
@@ -38,11 +40,12 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   const s = await getSession();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
-  const existing = await prisma.event.findUnique({ where: { id }, select: { sourceKey: true } });
+  const existing = await prisma.event.findUnique({ where: { id }, select: { sourceKey: true, visibility: true } });
   if (!existing) return NextResponse.json({ error: "event not found" }, { status: 404 });
   if (existing.sourceKey?.startsWith("bible-reading-v2:")) {
     return NextResponse.json({ error: "reading plan events are managed by the Bible reading plan" }, { status: 409 });
   }
+  if (existing.visibility !== "both" && existing.visibility !== s.loginId) return NextResponse.json({ error: "event not found" }, { status: 404 });
   await prisma.event.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

@@ -42,35 +42,16 @@ async function main() {
       },
     });
 
-    for (const [slot, reminder] of [["morning", reading.morning], ["evening", reading.evening]] as const) {
-      await prisma.event.upsert({
-        where: { sourceKey: `bible-reading-v2:${reading.date}:${slot}` },
-        update: {
-          title: reminder.title,
-          description: reminder.description,
-          category: "spiritual",
-          allDay: false,
-          startAt: new Date(reminder.startAt),
-          endAt: new Date(reminder.endAt),
-          bibleReadingDayId: day.id,
-        },
-        create: {
-          sourceKey: `bible-reading-v2:${reading.date}:${slot}`,
-          title: reminder.title,
-          description: reminder.description,
-          category: "spiritual",
-          allDay: false,
-          startAt: new Date(reminder.startAt),
-          endAt: new Date(reminder.endAt),
-          createdById: creatorId,
-          bibleReadingDayId: day.id,
-          attendees: { create: users.map(({ id }) => ({ userId: id })) },
-        },
-      });
-    }
+    const startAt = new Date(`${reading.date}T07:00:00+07:00`);
+    await prisma.event.upsert({
+      where: { sourceKey: `bible-reading-v2:${reading.date}:daily` },
+      update: { title: `📖 Bible reading · ${reading.passage}`, description: `${reading.verseReference}: ${reading.verseText}`, category: "spiritual", allDay: false, startAt, endAt: null, bibleReadingDayId: day.id },
+      create: { sourceKey: `bible-reading-v2:${reading.date}:daily`, title: `📖 Bible reading · ${reading.passage}`, description: `${reading.verseReference}: ${reading.verseText}`, category: "spiritual", allDay: false, startAt, endAt: null, createdById: creatorId, bibleReadingDayId: day.id, attendees: { create: users.map(({ id }) => ({ userId: id })) } },
+    });
+    await prisma.event.deleteMany({ where: { sourceKey: { in: [`bible-reading-v2:${reading.date}:morning`, `bible-reading-v2:${reading.date}:evening`] } } });
   }
 
-  console.log(`Rencana baca diimpor: ${readings.length} hari, ${readings.length * 2} agenda, ${readings[0].date}–${readings.at(-1)?.date} (Asia/Jakarta).`);
+  console.log(`Rencana baca diimpor: ${readings.length} hari, one 07:00 calendar event per day, ${readings[0].date}–${readings.at(-1)?.date} (Asia/Jakarta).`);
 }
 
 main()

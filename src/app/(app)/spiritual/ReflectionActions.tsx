@@ -16,8 +16,8 @@ export default function ReflectionActions({ active, onSelect, onSave, busy = fal
   saved?: boolean;
   saveLabel?: string;
 }) {
-  return <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_auto] items-stretch gap-1.5 border-t border-slate-100 pt-3">
-    {REFLECTION_FIELDS.map((field) => <button key={field.id} type="button" aria-expanded={active === field.id} onClick={() => onSelect(active === field.id ? null : field.id)} className={`min-w-0 rounded-full border px-1.5 py-1.5 text-center text-[11px] leading-tight transition sm:px-3 sm:text-xs ${active === field.id ? "border-brand-300 bg-brand-50 text-brand-800" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}><span aria-hidden>{field.emoji} </span>{field.label}</button>)}
-    <button type="button" onClick={onSave} disabled={busy} className="btn-primary min-w-[4.2rem] !px-2 !py-1.5 !text-[11px] sm:!px-4 sm:!text-xs">{busy ? "…" : saved ? "Saved ✓" : saveLabel}</button>
+  return <div className="grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-3 sm:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.333fr)] sm:items-stretch">
+    {REFLECTION_FIELDS.map((field) => <button key={field.id} type="button" aria-expanded={active === field.id} onClick={() => onSelect(active === field.id ? null : field.id)} className={`min-h-10 min-w-0 rounded-full border px-2 py-1.5 text-center text-[11px] leading-tight transition sm:text-xs ${active === field.id ? "border-brand-300 bg-brand-50 text-brand-800" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}><span aria-hidden>{field.emoji} </span>{field.label}</button>)}
+    <button type="button" onClick={onSave} disabled={busy} className="btn-primary col-span-2 min-h-10 !px-4 !py-1.5 text-xs sm:col-span-1 sm:text-sm">{busy ? "Saving…" : saved ? "Saved ✓" : saveLabel}</button>
   </div>;
 }

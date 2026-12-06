@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EventModal, { type EventDraft } from "./EventModal";
 import BibleReadingCard, { type BibleReading } from "../spiritual/BibleReadingCard";
+import ImportantDatesManager from "./ImportantDatesManager";
 
 type Person = { id: string; name: string; emoji: string; loginId?: string };
 type Attendee = { user: Person };
@@ -15,9 +16,11 @@ type ApiEvent = {
   startAt: string;
   endAt: string | null;
   location: string | null;
+  visibility: string;
   createdById: string;
   attendees: Attendee[];
   bibleReadingDay: BibleReading | null;
+  importantDate?: { id: string; kind: string; year: number | null; occurrenceYear: number; visibility: string; notes: string | null; displayDetail: string };
 };
 
 type View = "day" | "week" | "month";
@@ -28,6 +31,7 @@ export const CATEGORY_META: Record<string, { emoji: string; block: string; dot: 
   fisik: { emoji: "💪", label: "Physical", block: "bg-emerald-100 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
   finansial: { emoji: "💰", label: "Financial", block: "bg-violet-100 text-violet-800 ring-violet-200", dot: "bg-violet-500" },
   lainnya: { emoji: "✨", label: "Other", block: "bg-slate-100 text-slate-700 ring-slate-300", dot: "bg-slate-500" },
+  birthday: { emoji: "🎂", label: "Birthday", block: "bg-rose-100 text-rose-800 ring-rose-200", dot: "bg-rose-500" },
 };
 const CATEGORY_KEYS = Object.keys(CATEGORY_META);
 const categoryKey = (value: string) => CATEGORY_META[value] ? value : "lainnya";
@@ -44,12 +48,14 @@ function sameDay(a: Date, b: Date) { return a.toDateString() === b.toDateString(
 function minutes(d: Date) { return d.getHours()*60 + d.getMinutes(); }
 function fmtTime(d: Date) { return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
 
-export default function SharedCalendar({ people, songs, meId, currentUserLoginId, initialDate, initialEventId }: { people: (Person & { loginId: string })[]; songs: { id: string; title: string }[]; meId: string; currentUserLoginId: "ryan" | "lisa"; initialDate?: string; initialEventId?: string }) {
+export default function SharedCalendar({ people, songs, meId, currentUserLoginId, readOnly = false, canSeedStarterDates = false, initialDate, initialEventId }: { people: (Person & { loginId: string })[]; songs: { id: string; title: string; loginId?: string }[]; meId: string; currentUserLoginId: "ryan" | "lisa"; readOnly?: boolean; canSeedStarterDates?: boolean; initialDate?: string; initialEventId?: string }) {
   const [view, setView] = useState<View>("week");
   const [cursor, setCursor] = useState<Date>(() => startOfDay(initialDate ? new Date(`${initialDate}T12:00:00`) : new Date()));
   const [events, setEvents] = useState<ApiEvent[]>([]);
   const [draft, setDraft] = useState<EventDraft | null>(null);
   const [readingDialog, setReadingDialog] = useState<BibleReading | null>(null);
+  const [importantDateDialog, setImportantDateDialog] = useState<(NonNullable<ApiEvent["importantDate"]> & { title: string }) | null>(null);
+  const [importantDatesOpen, setImportantDatesOpen] = useState(false);
   const [visibleCategories, setVisibleCategories] = useState<Record<string, boolean>>(
     Object.fromEntries(CATEGORY_KEYS.map((key) => [key, true])),
   );
@@ -85,6 +91,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
       setEvents(d.events ?? []);
     }
   }, [days]);
+  const reloadEvents = useCallback(() => { void reload(); }, [reload]);
 
   useEffect(() => { reload(); }, [reload]);
   useEffect(() => {
@@ -126,17 +133,20 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
       endAt: null,
       location: "",
       attendeeIds: [meId],
+      visibility: "both",
     });
   }
   function openFromAgenda(ev: ApiEvent) {
     if (ev.bibleReadingDay) setReadingDialog(ev.bibleReadingDay);
-    else setDraft({ id: ev.id, title: ev.title, description: ev.description ?? "", category: categoryKey(ev.category), allDay: ev.allDay, startAt: ev.startAt, endAt: ev.endAt, location: ev.location ?? "", attendeeIds: ev.attendees.map((a) => a.user.id) });
+    else if (ev.importantDate) setImportantDateDialog({ ...ev.importantDate, title: ev.title });
+    else setDraft({ id: ev.id, title: ev.title, description: ev.description ?? "", category: categoryKey(ev.category), allDay: ev.allDay, startAt: ev.startAt, endAt: ev.endAt, location: ev.location ?? "", attendeeIds: ev.attendees.map((a) => a.user.id), visibility: ev.visibility ?? "both" });
   }
   function openEdit(ev: ApiEvent) {
     if (ev.bibleReadingDay) {
       setReadingDialog(ev.bibleReadingDay);
       return;
     }
+    if (ev.importantDate) { setImportantDateDialog({ ...ev.importantDate, title: ev.title }); return; }
     setDraft({
       id: ev.id,
       title: ev.title,
@@ -147,6 +157,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
       endAt: ev.endAt,
       location: ev.location ?? "",
       attendeeIds: ev.attendees.map((a) => a.user.id),
+      visibility: ev.visibility ?? "both",
     });
   }
 
@@ -171,6 +182,7 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
             ))}
           </div>
           <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-600 md:hidden"><span aria-hidden>☷</span>Filters</button>
+          <button type="button" onClick={() => setImportantDatesOpen(true)} className="btn-ghost h-9 !px-3 !py-1.5 !text-xs">Important dates</button>
           <div className={`w-full flex-wrap items-center gap-1 md:flex md:w-auto ${filtersOpen ? "flex" : "hidden"}`}>
           {CATEGORY_KEYS.map((key) => {
             const meta = CATEGORY_META[key];
@@ -187,6 +199,17 @@ export default function SharedCalendar({ people, songs, meId, currentUserLoginId
           <button onClick={() => openNew(new Date(new Date().setMinutes(0,0,0)))} className="btn-primary ml-auto flex h-9 items-center gap-1.5 !px-3 !py-1.5 !text-xs"><span className="text-base leading-none">＋</span><span>Activity</span></button>
         </div>
       </div>
+
+      <ImportantDatesManager open={importantDatesOpen} canManage={!readOnly} canSeed={canSeedStarterDates} onClose={() => setImportantDatesOpen(false)} onChanged={reloadEvents} />
+      {importantDateDialog && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-4" onClick={() => setImportantDateDialog(null)}>
+        <section className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+          <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">{importantDateDialog.kind}</p><h2 className="mt-1 text-lg font-semibold text-slate-900">{importantDateDialog.title}</h2></div><button onClick={() => setImportantDateDialog(null)} aria-label="Close" className="text-slate-400">✕</button></div>
+          {importantDateDialog.displayDetail && <p className="mt-2 text-sm text-slate-600">{importantDateDialog.displayDetail}</p>}
+          {importantDateDialog.notes && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{importantDateDialog.notes}</p>}
+          <p className="mt-3 text-xs text-slate-500">Visible to {importantDateDialog.visibility === "both" ? "Ryan & Lisa" : importantDateDialog.visibility === "ryan" ? "Ryan only" : "Lisa only"}.</p>
+          <div className="mt-4 flex justify-end"><button onClick={() => { setImportantDateDialog(null); setImportantDatesOpen(true); }} className="btn-ghost">Manage important dates</button></div>
+        </section>
+      </div>}
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
           {sidebarVisible && <aside className="flex max-h-52 w-full shrink-0 gap-3 overflow-hidden lg:h-full lg:max-h-none lg:w-56 lg:flex-col">

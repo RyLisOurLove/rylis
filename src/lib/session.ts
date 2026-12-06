@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "./prisma";
 
 const COOKIE = "rylis_session";
+export const VIEW_AS_COOKIE = "rylis_view_as";
 const ALG = "HS256";
 
 function key() {
@@ -43,7 +44,18 @@ export async function getSession() {
       where: { id: payload.uid as string },
     });
     if (!user || (payload.sv ?? 0) !== user.sessionVersion) return null;
-    return { userId: user.id, name: user.name, emoji: user.emoji, loginId: user.loginId };
+    const base = { userId: user.id, name: user.name, emoji: user.emoji, loginId: user.loginId, actorUserId: user.id, isImpersonating: false };
+    const viewToken = jar.get(VIEW_AS_COOKIE)?.value;
+    if (!viewToken) return base;
+    try {
+      const { payload: view } = await jwtVerify(viewToken, key());
+      if (view.actorId !== user.id || view.targetId !== "lisa" || user.loginId !== "ryan") return base;
+      const target = await prisma.user.findUnique({ where: { loginId: "lisa" } });
+      if (!target) return base;
+      return { userId: target.id, name: target.name, emoji: target.emoji, loginId: target.loginId, actorUserId: user.id, isImpersonating: true };
+    } catch {
+      return base;
+    }
   } catch {
     return null;
   }

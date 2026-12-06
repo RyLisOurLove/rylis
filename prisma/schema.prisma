@@ -30,6 +30,10 @@ model User {
   txns          Transaction[]
   createdEvents Event[]         @relation("EventCreator")
   eventAttend   EventAttendee[]
+  importantDates ImportantDate[]
+  fixedCashflowItems FixedCashflowItem[]
+  debts         Debt[]
+  taxObligations TaxObligation[]
   bibleReadingProgress BibleReadingProgress[]
   links         ImportantLink[]
   vaults        VaultEntry[]
@@ -268,11 +272,68 @@ model Budget {
 model Asset {
   id        String   @id @default(cuid())
   name      String // "Tabungan BCA", "Reksadana Bibit"
-  kind      String // cash, investment, property, receivable
+  kind      String // cash, investment, property, vehicle, business, receivable, other
   value     Int // current value in IDR
+  owner     String   @default("both") // both | ryan | lisa
+  costBasis Int?
+  acquiredAt DateTime?
   note      String?
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
+}
+
+model FixedCashflowItem {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // income | expense | saving
+  category    String   // primary | secondary | source / saving label
+  amount      Int
+  owner       String   @default("both") // both | ryan | lisa
+  active      Boolean  @default(true)
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([type, active])
+}
+
+model Debt {
+  id          String   @id @default(cuid())
+  name        String
+  kind        String   // credit_card | personal_loan | mortgage | other
+  balance     Int
+  owner       String   @default("both")
+  note        String?
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@index([kind])
+}
+
+model FinancialSettings {
+  id           String  @id @default("household")
+  tithePercent Float   @default(10)
+}
+
+model TaxObligation {
+  id          String   @id @default(cuid())
+  title       String
+  kind        String   // PPh 21 | 23 | Final | 25 | 29 | Annual SPT | Other
+  taxpayer    String   @default("both") // both | ryan | lisa
+  taxYear     Int?
+  dueDate     DateTime
+  amount      Int?
+  paid        Boolean  @default(false)
+  notes       String?
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([dueDate, paid])
 }
 
 model FinancialGoal {
@@ -295,6 +356,7 @@ model Event {
   startAt     DateTime
   endAt       DateTime?
   location    String?
+  visibility  String          @default("both") // both | ryan | lisa
   googleEventId String?
   sourceKey   String?         @unique // stable key for imported plans and synced events
   createdById String
@@ -308,8 +370,8 @@ model Event {
 }
 
 // ───────── BIBLE READING PLAN ─────────
-// One daily reading has morning and evening calendar reminders. Completion and
-// reflection belong to each person, while the plan itself is shared.
+// One daily reading is scheduled once per day. Completion and reflection belong
+// to each person, while the plan itself is shared.
 model BibleReadingDay {
   id             String                 @id @default(cuid())
   date           DateTime               @unique
@@ -381,6 +443,29 @@ model EventAttendee {
   user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, userId])
+}
+
+// Personal and family dates. Annual dates (birthdays/anniversaries) are
+// expanded into calendar occurrences at read time; memorials can be one-off.
+model ImportantDate {
+  id           String   @id @default(cuid())
+  title        String
+  kind         String   // birthday | anniversary | memorial | important
+  month        Int
+  day          Int
+  year         Int?     // birth / wedding / event year; optional
+  repeatsYearly Boolean @default(true)
+  visibility   String   @default("both") // both | ryan | lisa
+  notes        String?
+  isInMemory   Boolean  @default(false)
+  seedKey      String?  @unique
+  createdById  String
+  createdBy    User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([month, day])
+  @@index([visibility])
 }
 
 // ───────── IMPORTANT LINKS ─────────

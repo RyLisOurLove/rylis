@@ -11,7 +11,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   ]);
   return (
     <div className="min-h-0 md:h-full">
-      <SharedCalendar people={people} songs={songs} meId={s.userId} currentUserLoginId={s.loginId === "lisa" ? "lisa" : "ryan"} initialDate={params.date} initialEventId={params.event} />
+      <SharedCalendar people={people} songs={songs} meId={s.userId} currentUserLoginId={s.loginId === "lisa" ? "lisa" : "ryan"} readOnly={s.isImpersonating} canSeedStarterDates={s.loginId === "ryan" && !s.isImpersonating} initialDate={params.date} initialEventId={params.event} />
     </div>
   );
 }

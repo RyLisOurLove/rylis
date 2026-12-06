@@ -14,5 +14,7 @@ export default function LocalDateTime() {
     const timer = window.setInterval(update, 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  return <p className="text-xs uppercase tracking-wider text-slate-500">{label || "Local time"}</p>;
+  if (!label) return <p className="text-xs uppercase tracking-wider text-slate-500">Local time</p>;
+  const [date, time] = label.split(" · ");
+  return <p className="text-xs uppercase tracking-wider text-slate-500"><span className="font-semibold text-slate-700">{date}</span><span className="font-normal"> · {time}</span></p>;
 }

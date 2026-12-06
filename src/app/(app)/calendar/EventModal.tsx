@@ -13,6 +13,7 @@ export type EventDraft = {
   endAt: string | null;
   location: string;
   attendeeIds: string[];
+  visibility: string;
 };
 
 type Person = { id: string; name: string; emoji: string };
@@ -119,11 +120,13 @@ export default function EventModal({
           </div>
           <div>
             <label className="label">People</label>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-2">
+              <button type="button" onClick={() => setD({ ...d, attendeeIds: people.map((person) => person.id) })} aria-pressed={people.length > 0 && people.every((person) => d.attendeeIds.includes(person.id))} className={`min-h-11 rounded-xl border px-3 text-sm font-medium ${people.length > 0 && people.every((person) => d.attendeeIds.includes(person.id)) ? "border-brand-500 bg-brand-100 text-brand-700" : "border-slate-200 bg-white text-slate-700"}`}>Both</button>
               {people.map((p) => {
                 const on = d.attendeeIds.includes(p.id);
                 return (
                   <button
+                    type="button"
                     key={p.id}
                     onClick={() =>
                       setD({
@@ -131,13 +134,14 @@ export default function EventModal({
                         attendeeIds: on ? d.attendeeIds.filter((i) => i !== p.id) : [...d.attendeeIds, p.id],
                       })
                     }
-                    className={`pill border ${on ? "border-brand-500 bg-brand-100 text-brand-700" : "border-slate-200 bg-white text-slate-600"}`}
+                    className={`min-h-11 rounded-xl border px-3 text-sm font-medium ${on ? "border-brand-500 bg-brand-100 text-brand-700" : "border-slate-200 bg-white text-slate-600"}`}
                   >
                     {p.emoji} {p.name}
                   </button>
                 );
               })}
             </div>
+            <label className="label mt-3 block">Visibility<select className="input mt-1" value={d.visibility ?? "both"} onChange={(e) => setD({ ...d, visibility: e.target.value })}><option value="both">Ryan & Lisa</option><option value="ryan">Ryan only</option><option value="lisa">Lisa only</option></select></label>
           </div>
 
           {err && <p className="text-sm text-rose-600">{err}</p>}
@@ -152,7 +156,7 @@ export default function EventModal({
             </div>
             <div className="flex gap-2">
               <button onClick={onClose} className="btn-ghost">Cancel</button>
-              <button onClick={save} disabled={busy || !d.title} className="btn-primary">
+              <button onClick={save} disabled={busy || !d.title} className="btn-primary min-w-32 justify-center !px-6">
                 {busy ? "Saving…" : "Save"}
               </button>
             </div>

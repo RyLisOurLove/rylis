@@ -22,8 +22,8 @@ const GROUPS: NavGroup[] = [
     id: "productivity",
     label: "Productivity",
     items: [
-      { href: "/vision", label: "Vision & Wishlist", emoji: "✨" },
       { href: "/phase", label: "Life Phase", emoji: "🌊" },
+      { href: "/vision", label: "Vision & Wishlist", emoji: "✨" },
       { href: "/pipeline", label: "Pipeline", emoji: "📊" },
     ],
   },
