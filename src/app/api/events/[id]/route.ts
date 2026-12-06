@@ -7,6 +7,11 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
   const b = await req.json();
+  const existing = await prisma.event.findUnique({ where: { id }, select: { sourceKey: true } });
+  if (!existing) return NextResponse.json({ error: "event not found" }, { status: 404 });
+  if (existing.sourceKey?.startsWith("bible-reading-v2:")) {
+    return NextResponse.json({ error: "reading plan events are managed by the Bible reading plan" }, { status: 409 });
+  }
   await prisma.event.update({
     where: { id },
     data: {
@@ -33,6 +38,11 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   const s = await getSession();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
+  const existing = await prisma.event.findUnique({ where: { id }, select: { sourceKey: true } });
+  if (!existing) return NextResponse.json({ error: "event not found" }, { status: 404 });
+  if (existing.sourceKey?.startsWith("bible-reading-v2:")) {
+    return NextResponse.json({ error: "reading plan events are managed by the Bible reading plan" }, { status: 409 });
+  }
   await prisma.event.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

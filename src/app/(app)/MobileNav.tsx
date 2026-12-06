@@ -50,6 +50,11 @@ const GROUPS: NavGroup[] = [
       { href: "/boardgames", label: "Board Games", emoji: "🎲" },
     ],
   },
+  {
+    id: "account",
+    label: "Akun",
+    items: [{ href: "/account", label: "Keamanan Akun", emoji: "🔑" }],
+  },
 ];
 
 // 5-item bottom bar — the daily-use destinations.

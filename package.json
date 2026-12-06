@@ -8,6 +8,7 @@
     "start": "next start -p 4747",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:import-bible": "tsx scripts/import-bible-reading-plan.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "postinstall": "prisma generate"
   },

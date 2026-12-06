@@ -19,8 +19,8 @@ if (!loginId || !newPassword) {
   console.error("Usage: npx tsx scripts/change-password.ts <loginId> <newPassword>");
   process.exit(1);
 }
-if (newPassword.length < 6) {
-  console.error("Password minimal 6 karakter.");
+if (newPassword.length < 12 || Buffer.byteLength(newPassword, "utf8") > 72) {
+  console.error("Password harus minimal 12 karakter dan maksimal 72 byte UTF-8.");
   process.exit(1);
 }
 
@@ -31,7 +31,7 @@ if (newPassword.length < 6) {
     process.exit(1);
   }
   const hash = await bcrypt.hash(newPassword, 10);
-  await prisma.user.update({ where: { loginId }, data: { passwordHash: hash } });
+  await prisma.user.update({ where: { loginId }, data: { passwordHash: hash, sessionVersion: { increment: 1 } } });
   console.log(`✓ Password untuk ${user.emoji} ${user.name} (@${loginId}) berhasil diganti.`);
   await prisma.$disconnect();
 })();

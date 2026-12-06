@@ -11,9 +11,37 @@ export async function GET(req: Request) {
   const events = await prisma.event.findMany({
     where: from && to ? { startAt: { gte: new Date(from), lt: new Date(to) } } : {},
     orderBy: { startAt: "asc" },
-    include: { attendees: { include: { user: { select: { id: true, name: true, emoji: true } } } } },
+    include: {
+      attendees: { include: { user: { select: { id: true, name: true, emoji: true } } } },
+      bibleReadingDay: {
+        include: {
+          progress: {
+            where: { userId: s.userId },
+            include: { user: { select: { id: true, name: true, emoji: true } } },
+          },
+        },
+      },
+    },
   });
-  return NextResponse.json({ events });
+  const readingIds = [...new Set(events.flatMap((event) => event.bibleReadingDay ? [event.bibleReadingDay.id] : []))];
+  const completed = readingIds.length ? await prisma.bibleReadingProgress.findMany({
+    where: { readingDayId: { in: readingIds }, doneAt: { not: null } },
+    select: {
+      readingDayId: true,
+      doneAt: true,
+      user: { select: { id: true, name: true, emoji: true } },
+    },
+  }) : [];
+  const summaries = new Map<string, typeof completed>();
+  for (const item of completed) summaries.set(item.readingDayId, [...(summaries.get(item.readingDayId) ?? []), item]);
+  const withReadingProgress = events.map((event) => ({
+    ...event,
+    bibleReadingDay: event.bibleReadingDay ? {
+      ...event.bibleReadingDay,
+      completionSummary: summaries.get(event.bibleReadingDay.id) ?? [],
+    } : null,
+  }));
+  return NextResponse.json({ events: withReadingProgress });
 }
 
 export async function POST(req: Request) {

@@ -11,12 +11,13 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  loginId      String   @unique // "ryan" / "lisa"
-  name         String
-  emoji        String   @default("🌸")
-  passwordHash String
-  createdAt    DateTime @default(now())
+  id            String   @id @default(cuid())
+  loginId       String   @unique // "ryan" / "lisa"
+  name          String
+  emoji         String   @default("🌸")
+  passwordHash  String
+  sessionVersion Int     @default(0)
+  createdAt     DateTime @default(now())
 
   // back-relations
   devotions     Devotion[]
@@ -26,6 +27,7 @@ model User {
   txns          Transaction[]
   createdEvents Event[]         @relation("EventCreator")
   eventAttend   EventAttendee[]
+  bibleReadingProgress BibleReadingProgress[]
   links         ImportantLink[]
   vaults        VaultEntry[]
   agentTokens   AgentToken[]
@@ -284,12 +286,48 @@ model Event {
   endAt       DateTime?
   location    String?
   googleEventId String?
+  sourceKey   String?         @unique // stable key for imported plans and synced events
   createdById String
   createdBy   User            @relation("EventCreator", fields: [createdById], references: [id])
   attendees   EventAttendee[]
+  bibleReadingDayId String?
+  bibleReadingDay BibleReadingDay? @relation(fields: [bibleReadingDayId], references: [id], onDelete: Cascade)
   createdAt   DateTime        @default(now())
 
   @@index([startAt])
+}
+
+// ───────── BIBLE READING PLAN ─────────
+// One daily reading has morning and evening calendar reminders. Completion and
+// reflection belong to each person, while the plan itself is shared.
+model BibleReadingDay {
+  id             String                 @id @default(cuid())
+  date           DateTime               @unique
+  dayNumber      Int
+  passage        String
+  verseReference String
+  verseText      String
+  events         Event[]
+  progress       BibleReadingProgress[]
+  createdAt      DateTime               @default(now())
+
+  @@index([date])
+}
+
+model BibleReadingProgress {
+  id             String         @id @default(cuid())
+  readingDayId   String
+  readingDay     BibleReadingDay @relation(fields: [readingDayId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doneAt         DateTime?
+  notes          String         @default("")
+  reflection     String         @default("")
+  prayer          String         @default("")
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([readingDayId, userId])
+  @@index([userId, updatedAt])
 }
 
 model EventAttendee {

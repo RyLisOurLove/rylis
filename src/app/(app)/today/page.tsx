@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { fmtDate, idr } from "@/lib/fmt";
+import { addDateKey, jakartaDateKey, jakartaDayStart } from "@/lib/bibleDates";
 import Link from "next/link";
 
 const PILLAR_META: Record<string, { emoji: string; color: string }> = {
@@ -17,6 +18,9 @@ const PILLAR_META: Record<string, { emoji: string; color: string }> = {
 export default async function TodayPage() {
   const s = await requireSession();
   const now = new Date();
+  const bibleTodayKey = jakartaDateKey(now);
+  const bibleTodayStart = jakartaDayStart(bibleTodayKey);
+  const bibleTomorrowStart = jakartaDayStart(addDateKey(bibleTodayKey, 1));
   const today = new Date(now.toDateString());
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -38,6 +42,7 @@ export default async function TodayPage() {
     devotionToday,
     workoutsThisWeek,
     todayLogs,
+    nextBibleReading,
   ] = await Promise.all([
     prisma.lifePhase.findFirst({ where: { active: true } }),
     prisma.priority.findMany({
@@ -48,7 +53,7 @@ export default async function TodayPage() {
       where: { userId: s.userId, date: { gte: yesterday, lt: today } },
     }),
     prisma.event.findMany({
-      where: { startAt: { gte: now, lt: tomorrow } },
+      where: { startAt: { gte: bibleTodayStart, lt: bibleTomorrowStart } },
       orderBy: { startAt: "asc" },
       include: { attendees: { include: { user: true } } },
     }),
@@ -69,6 +74,16 @@ export default async function TodayPage() {
       where: { userId: s.userId, date: { gte: today, lt: tomorrow } },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.bibleReadingDay.findFirst({
+      where: { date: { gte: bibleTodayStart } },
+      orderBy: { date: "asc" },
+      include: {
+        progress: {
+          where: { userId: s.userId },
+          select: { doneAt: true },
+        },
+      },
+    }),
   ]);
 
   const income = monthTxns.filter((t) => t.kind === "income").reduce((a, b) => a + b.amount, 0);
@@ -83,6 +98,8 @@ export default async function TodayPage() {
   const incomePct = phase?.incomeTargetIdr
     ? Math.round((income / phase.incomeTargetIdr) * 100)
     : null;
+  const bibleReadingIsToday = !!nextBibleReading && nextBibleReading.date >= bibleTodayStart && nextBibleReading.date < bibleTomorrowStart;
+  const bibleReadingDone = bibleReadingIsToday && !!nextBibleReading?.progress[0]?.doneAt;
 
   // Smart suggestions — deterministic, no AI needed
   const suggestions: string[] = [];
@@ -92,6 +109,7 @@ export default async function TodayPage() {
     suggestions.push(`Revenue lagging: ${incomePct}% target di hari ke-${monthDay}/${monthLen}. Push pipeline atau cari opportunity baru.`);
   if (stale.length > 0) suggestions.push(`${stale.length} opportunity stale: ${stale.slice(0, 2).map(o => o.title).join(", ")}.`);
   if (!devotionToday) suggestions.push("Belum saat teduh hari ini.");
+  if (bibleReadingIsToday && !bibleReadingDone) suggestions.push(`Bacaan Alkitab hari ini: ${nextBibleReading.passage}. Buka Spiritual untuk membaca dan mencatat respons.`);
   if (!journalToday && now.getHours() >= 19) suggestions.push("Sudah malam — saatnya journal hari ini.");
   if (workoutsThisWeek < 2 && now.getDay() >= 4) suggestions.push(`Baru ${workoutsThisWeek}× olahraga minggu ini. Sisipkan sesi singkat.`);
   const yIncomplete = yesterdayPrio.filter((p) => !p.done);
@@ -268,6 +286,17 @@ export default async function TodayPage() {
           <Link href="/calendar" className="mt-3 inline-block text-xs text-brand-700 hover:underline">
             Lihat kalender penuh →
           </Link>
+          {nextBibleReading && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+                {bibleReadingIsToday ? "📖 Bacaan Alkitab hari ini" : "📖 Bacaan Alkitab berikutnya"}
+                {bibleReadingDone ? " · selesai ✓" : ""}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-slate-900">{nextBibleReading.passage}</p>
+              <p className="mt-1 line-clamp-2 text-xs text-slate-600">{nextBibleReading.verseText} · {nextBibleReading.verseReference}</p>
+              <Link href="/spiritual" className="mt-2 inline-block text-xs font-medium text-amber-800 hover:underline">Buka bacaan &amp; refleksi →</Link>
+            </div>
+          )}
         </section>
 
         {/* Pipeline snapshot */}
@@ -333,6 +362,7 @@ export default async function TodayPage() {
         <h2 className="mb-3 text-lg font-semibold text-slate-900">⚡ Quick Actions</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <QuickLink href="/spiritual" emoji="🙏" label="Catat saat teduh" done={!!devotionToday} />
+          <QuickLink href="/spiritual" emoji="📖" label="Baca Alkitab" done={bibleReadingDone} />
           <QuickLink href="/mental" emoji="🧠" label="Journal harian" done={!!journalToday} />
           <QuickLink href="/fisik" emoji="💪" label="Log workout" />
           <QuickLink href="/finansial" emoji="💰" label="Catat transaksi" />

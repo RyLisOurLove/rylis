@@ -11,7 +11,9 @@ function key() {
 }
 
 export async function createSession(userId: string) {
-  const token = await new SignJWT({ uid: userId })
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { sessionVersion: true } });
+  if (!user) return;
+  const token = await new SignJWT({ uid: userId, sv: user.sessionVersion })
     .setProtectedHeader({ alg: ALG })
     .setIssuedAt()
     .setExpirationTime("30d")
@@ -40,7 +42,8 @@ export async function getSession() {
     const user = await prisma.user.findUnique({
       where: { id: payload.uid as string },
     });
-    return user ? { userId: user.id, name: user.name, emoji: user.emoji, loginId: user.loginId } : null;
+    if (!user || (payload.sv ?? 0) !== user.sessionVersion) return null;
+    return { userId: user.id, name: user.name, emoji: user.emoji, loginId: user.loginId };
   } catch {
     return null;
   }

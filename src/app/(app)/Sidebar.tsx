@@ -50,6 +50,11 @@ const GROUPS: NavGroup[] = [
       { href: "/boardgames", label: "Board Games", emoji: "🎲" },
     ],
   },
+  {
+    id: "account",
+    label: "Akun",
+    items: [{ href: "/account", label: "Keamanan Akun", emoji: "🔑" }],
+  },
 ];
 
 const LS_KEY = "rylis_sidebar_collapsed_v1";

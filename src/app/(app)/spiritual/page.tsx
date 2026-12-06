@@ -1,7 +1,9 @@
 import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { fmtDate, toInputDate } from "@/lib/fmt";
+import { addDateKey, jakartaDateKey, jakartaDayStart } from "@/lib/bibleDates";
 import { revalidatePath } from "next/cache";
+import BibleReadingCard from "./BibleReadingCard";
 
 const REKOMENDASI = [
   { t: "Renungan harian", d: "GMS Devotion / Our Daily Bread / YouVersion plan 1 tahun." },
@@ -13,8 +15,11 @@ const REKOMENDASI = [
 
 export default async function SpiritualPage() {
   const s = await requireSession();
+  const todayKey = jakartaDateKey();
+  const todayStart = jakartaDayStart(todayKey);
+  const nextFortnight = jakartaDayStart(addDateKey(todayKey, 14));
 
-  const [myDevotions, altars] = await Promise.all([
+  const [myDevotions, altars, readings, completedReadingProgress] = await Promise.all([
     prisma.devotion.findMany({
       where: { userId: s.userId },
       orderBy: { date: "desc" },
@@ -25,7 +30,29 @@ export default async function SpiritualPage() {
       take: 10,
       include: { ledBy: true },
     }),
+    prisma.bibleReadingDay.findMany({
+      where: { date: { gte: todayStart, lt: nextFortnight } },
+      orderBy: { date: "asc" },
+      take: 8,
+      include: {
+        progress: {
+          where: { userId: s.userId },
+          include: { user: { select: { id: true, name: true, emoji: true } } },
+        },
+      },
+    }),
+    prisma.bibleReadingProgress.findMany({
+      where: { readingDay: { date: { gte: todayStart, lt: nextFortnight } }, doneAt: { not: null } },
+      select: { readingDayId: true, doneAt: true, user: { select: { id: true, name: true, emoji: true } } },
+    }),
   ]);
+  const completedByReading = new Map<string, { user: { id: string; name: string; emoji: string }; doneAt: string }[]>();
+  for (const item of completedReadingProgress) {
+    if (item.doneAt) completedByReading.set(item.readingDayId, [
+      ...(completedByReading.get(item.readingDayId) ?? []),
+      { user: item.user, doneAt: item.doneAt.toISOString() },
+    ]);
+  }
 
   async function addDevotion(formData: FormData) {
     "use server";
@@ -69,6 +96,36 @@ export default async function SpiritualPage() {
           dan pertumbuhan rohani kita berdua.
         </p>
       </header>
+
+      <section className="card space-y-3 border-amber-200 bg-gradient-to-br from-amber-50/70 to-white p-5">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">📖 Rencana Baca Alkitab v2</h2>
+          <p className="mt-1 text-sm text-slate-600">Jadwal dari 23 November 2026 sampai 31 Desember 2027. Baca sesuai ritme kalian, lalu tandai selesai dan simpan refleksi masing-masing.</p>
+        </div>
+        {readings.length ? (
+          <div className="space-y-2">
+            {readings.map((reading, index) => (
+              <BibleReadingCard
+                key={reading.id}
+                reading={{
+                  ...reading,
+                  date: reading.date.toISOString(),
+                  progress: reading.progress.map((progress) => ({
+                    ...progress,
+                    doneAt: progress.doneAt?.toISOString() ?? null,
+                  })),
+                  completionSummary: completedByReading.get(reading.id) ?? [],
+                }}
+                currentUserId={s.userId}
+                compact={index > 0}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-lg bg-white p-3 text-sm text-slate-600">Belum ada bacaan terjadwal dalam dua minggu ke depan.</p>
+        )}
+        <p className="text-xs text-slate-500">Status selesai terlihat bersama; catatan dan doa tetap pribadi untuk tiap akun. Bacaan pagi dan pengingat malam juga muncul di kalender Spiritual.</p>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Saat Teduh form */}

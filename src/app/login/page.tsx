@@ -6,7 +6,7 @@ import { createSession, getSession } from "@/lib/session";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string; changed?: string }>;
 }) {
   const s = await getSession();
   if (s) redirect("/");
@@ -40,6 +40,16 @@ export default async function LoginPage({
             Login ID atau password salah.
           </div>
         )}
+        {sp.reset && (
+          <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            Jika ID akun cocok, kata sandi sudah diperbarui. Silakan masuk.
+          </div>
+        )}
+        {sp.changed && (
+          <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            Kata sandi berhasil diganti. Masuk kembali dengan kata sandi baru.
+          </div>
+        )}
 
         <form action={action} className="space-y-4">
           <div>
@@ -58,6 +68,10 @@ export default async function LoginPage({
           </div>
           <button className="btn-primary w-full !py-2.5">Masuk</button>
         </form>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <p>ID akun: Ryan <code>ryan</code> · Lisa <code>lisa</code></p>
+          <a href="/login/reset-password" className="font-medium text-brand-700 hover:underline">Lupa kata sandi?</a>
+        </div>
       </div>
     </main>
   );
