@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import WorshipPicker, { type WorshipSelection, type WorshipSong } from "./WorshipPicker";
+import ReflectionActions, { type ReflectionField } from "./ReflectionActions";
 
 type Person = { id: string; name: string; emoji: string };
 type FamilyPerson = Person & { loginId: string };
@@ -31,13 +32,7 @@ export type BibleReading = {
   completionSummary?: CompletionSummary[];
 };
 
-const REFLECTIONS = [
-  { id: "notes", label: "Notes", emoji: "✍️" },
-  { id: "prayer", label: "Prayer", emoji: "🙏" },
-  { id: "action", label: "Action to do", emoji: "✓" },
-  { id: "worship", label: "Worship", emoji: "🎵" },
-] as const;
-type ReflectionId = typeof REFLECTIONS[number]["id"];
+type ReflectionId = ReflectionField;
 function dateLabel(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long" });
 }
@@ -132,7 +127,7 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
         <div className="min-w-0 flex-1 text-left">
           <p className="text-[10px] text-slate-500">Day {reading.dayNumber} · {dateLabel(reading.date)}</p>
           <h3 className="text-base font-semibold text-slate-900">{reading.passage}</h3>
-          <button type="button" onClick={() => setActivePanel((panel) => panel === "notes" ? null : "notes")} className="mt-1 flex w-full flex-wrap items-baseline gap-x-2 border-t border-slate-100 pt-2 text-left">
+          <button type="button" onClick={() => setActivePanel((panel) => panel === "insight" ? null : "insight")} className="mt-1 flex w-full flex-wrap items-baseline gap-x-2 border-t border-slate-100 pt-2 text-left">
             <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-amber-800">Verse to reflect on · {reading.verseReference}</span>
             <span className="line-clamp-1 text-xs text-slate-600">“{reading.verseText}”</span>
           </button>
@@ -154,13 +149,10 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
         <div className="flex items-center justify-between gap-2"><p className="text-[11px] text-slate-500">{error}</p><button type="button" onClick={() => void saveCompletion()} disabled={busy} className="btn-primary !px-3 !py-1.5 !text-xs">Save</button></div>
       </section>}
 
-      <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
-        {REFLECTIONS.map((item) => <button key={item.id} type="button" aria-expanded={activePanel === item.id} onClick={() => setActivePanel((panel) => panel === item.id ? null : item.id)}
-          className={`rounded-full border px-2.5 py-1 text-xs transition ${activePanel === item.id ? "border-brand-300 bg-brand-50 text-brand-800" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{item.emoji} {item.label}</button>)}
-      </div>
+      <ReflectionActions active={activePanel} onSelect={setActivePanel} onSave={() => void saveReflection()} busy={busy} saved={saved} />
 
       {activePanel && <section className="ml-9 space-y-2">
-        {activePanel === "notes" && <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} className="input" placeholder="Notes or questions (optional)" />}
+        {activePanel === "insight" && <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} className="input" placeholder="What stood out to you? (optional)" />}
         {activePanel === "prayer" && <textarea value={prayer} onChange={(event) => setPrayer(event.target.value)} rows={3} className="input" placeholder="Prayer (optional)" />}
         {activePanel === "action" && <textarea value={actionToDo} onChange={(event) => setActionToDo(event.target.value)} rows={2} className="input" placeholder="One action to carry into today (optional)" />}
         {activePanel === "worship" && <WorshipPicker songs={initialSongs} value={worshipEntries} onChange={setWorshipEntries} />}
@@ -178,10 +170,7 @@ export default function BibleReadingCard({ reading, currentUserId, currentUserLo
         {sharedWorshipEntries.map((entry) => <p key={entry.id}>🎵 {entry.user.emoji} {entry.user.name} · {entry.song.title} · {entry.key}</p>)}
       </div>}
 
-      {activePanel && <div className="ml-9 flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-xs text-slate-500">{error || (saved ? "Saved" : busy ? "Saving…" : "")}</p>
-        <button type="button" onClick={() => void saveReflection()} disabled={busy} className="btn-primary !py-1.5 !text-xs">Save reflection</button>
-      </div>}
+      {(error || saved) && <p role="status" className="ml-9 text-xs text-slate-500">{error || "Saved"}</p>}
     </article>
   );
 }

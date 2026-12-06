@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import VisionCarousel from "./VisionCarousel";
+import VisionImageInput from "./VisionImageInput";
 
 type VisionItem = {
   id: string; title: string; description: string; category: string;
-  driveUrl: string | null; pinned: boolean; imageIds: string[];
+  driveUrl: string | null; pinned: boolean; imageIds: string[]; boardImageData: string | null;
 };
 type WishItem = {
   id: string; title: string; kind: string; location: string | null;
@@ -44,6 +46,7 @@ export default function VisionTabs({
   wishes: WishItem[];
   actions: {
     addVision: (fd: FormData) => Promise<void>;
+    updateVision: (fd: FormData) => Promise<void>;
     refreshVision: (fd: FormData) => Promise<void>;
     delVision: (fd: FormData) => Promise<void>;
     togglePin: (fd: FormData) => Promise<void>;
@@ -53,6 +56,8 @@ export default function VisionTabs({
   };
 }) {
   const [tab, setTab] = useState<"vision" | "wishlist">(active);
+  const router = useRouter();
+  useEffect(() => { const timer = window.setInterval(() => router.refresh(), 15000); return () => window.clearInterval(timer); }, [router]);
 
   return (
     <>
@@ -143,6 +148,7 @@ function VisionTab({
               Folder: share &quot;Anyone with the link can view&quot;. The gallery will become a carousel.
             </p>
           </div>
+          <div className="sm:col-span-2"><VisionImageInput /></div>
           <div>
             <button className="btn-primary">Save vision</button>
           </div>
@@ -157,6 +163,7 @@ function VisionTab({
             const cat = VISION_CATS[v.category] || VISION_CATS.life;
             return (
               <article key={v.id} className="card overflow-hidden">
+                {v.boardImageData && <img src={v.boardImageData} alt={v.title} className="max-h-80 w-full object-cover" />}
                 {v.imageIds.length > 0 && (
                   <VisionCarousel imageIds={v.imageIds} title={v.title} />
                 )}
@@ -184,6 +191,17 @@ function VisionTab({
                         <input type="hidden" name="id" value={v.id} />
                         <button className="text-xs text-rose-600 hover:underline">Delete</button>
                       </form>
+                      <details className="relative">
+                        <summary className="cursor-pointer list-none text-xs text-brand-700 hover:underline">Edit</summary>
+                        <form action={actions.updateVision} className="absolute right-0 z-10 mt-2 grid w-[min(90vw,28rem)] gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+                          <input type="hidden" name="id" value={v.id} />
+                          <input name="title" required defaultValue={v.title} className="input" aria-label="Vision title" />
+                          <textarea name="description" rows={3} defaultValue={v.description} className="input" aria-label="Vision story" />
+                          <VisionImageInput initial={v.boardImageData || ""} />
+                          <label className="flex items-center gap-2 text-xs text-slate-600"><input name="removeBoardImage" type="checkbox" /> Remove current image</label>
+                          <button className="btn-primary justify-self-end !px-3 !py-1.5 !text-xs">Save changes</button>
+                        </form>
+                      </details>
                     </div>
                   </div>
                   <h2 className="mt-2 text-xl font-bold text-slate-900">{v.title}</h2>
@@ -212,6 +230,7 @@ function VisionTab({
 
 type VisionTabsProps = {
   addVision: (fd: FormData) => Promise<void>;
+  updateVision: (fd: FormData) => Promise<void>;
   refreshVision: (fd: FormData) => Promise<void>;
   delVision: (fd: FormData) => Promise<void>;
   togglePin: (fd: FormData) => Promise<void>;

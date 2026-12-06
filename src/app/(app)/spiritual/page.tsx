@@ -1,6 +1,6 @@
 import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { addDateKey, jakartaDateKey, jakartaDayStart } from "@/lib/bibleDates";
+import { jakartaDateKey, jakartaDayStart } from "@/lib/bibleDates";
 import { revalidatePath } from "next/cache";
 import BibleReadingPlan from "./BibleReadingPlan";
 import SpiritualLogs from "./SpiritualLogs";
@@ -21,22 +21,20 @@ export default async function SpiritualPage() {
   const s = await requireSession();
   const todayKey = jakartaDateKey();
   const todayStart = jakartaDayStart(todayKey);
-  const nextFortnight = jakartaDayStart(addDateKey(todayKey, 14));
-
-  const [myDevotions, altars, readings, completedReadingProgress, family, worshipSongs] = await Promise.all([
+  const [devotions, altars, readings, completedReadingProgress, family, worshipSongs] = await Promise.all([
     prisma.devotion.findMany({
-      where: { userId: s.userId },
+      where: { OR: [{ userId: s.userId }, { isPrivate: false }] },
       orderBy: { date: "desc" },
       take: 15,
-      include: { worshipEntries: { include: { song: { select: { title: true } } } } },
+      include: { user: { select: { name: true, emoji: true } }, worshipEntries: { include: { song: { select: { title: true } } } } },
     }),
     prisma.familyAltar.findMany({
+      where: { OR: [{ ledById: s.userId }, { isPrivate: false }] },
       orderBy: { date: "desc" },
       take: 10,
       include: { ledBy: true, worshipEntries: { include: { song: { select: { title: true } } } } },
     }),
     prisma.bibleReadingDay.findMany({
-      where: { date: { lt: nextFortnight } },
       orderBy: { date: "asc" },
       include: {
         progress: {
@@ -50,7 +48,7 @@ export default async function SpiritualPage() {
       },
     }),
     prisma.bibleReadingProgress.findMany({
-      where: { readingDay: { date: { lt: nextFortnight } }, doneAt: { not: null } },
+      where: { doneAt: { not: null } },
       select: { readingDayId: true, doneAt: true, user: { select: { id: true, name: true, emoji: true } } },
     }),
     prisma.user.findMany({ where: { loginId: { in: ["ryan", "lisa"] } }, select: { id: true, loginId: true, name: true, emoji: true } }),
@@ -58,14 +56,13 @@ export default async function SpiritualPage() {
   ]);
   const [readingWorshipEntries, legacyWorship] = await Promise.all([
     prisma.worshipEntry.findMany({
-      where: { bibleReadingProgress: { readingDay: { date: { lt: nextFortnight } } } },
       include: {
         song: { select: { id: true, title: true } },
         bibleReadingProgress: { select: { readingDayId: true, userId: true, user: { select: { id: true, name: true, emoji: true } } } },
       },
     }),
     prisma.bibleReadingProgress.findMany({
-      where: { readingDay: { date: { lt: nextFortnight } }, worshipSongId: { not: null } },
+      where: { worshipSongId: { not: null } },
       select: { id: true, readingDayId: true, userId: true, worshipKey: true, worshipSong: { select: { id: true, title: true } }, user: { select: { id: true, name: true, emoji: true } } },
     }),
   ]);
@@ -108,6 +105,7 @@ export default async function SpiritualPage() {
         insight: String(formData.get("insight")),
         prayer: String(formData.get("prayer") || "") || null,
         mood: String(formData.get("mood") || "") || null,
+        isPrivate: formData.get("isPrivate") === "on",
       actionToDo: String(formData.get("actionToDo") || ""),
       worshipEntries: { create: (await readWorshipEntries(formData)).map((entry) => ({ key: entry.key, song: { connect: { id: entry.songId } } })) },
       },
@@ -128,6 +126,7 @@ export default async function SpiritualPage() {
         insight: String(formData.get("insight") || ""),
         actionToDo: String(formData.get("actionToDo") || ""),
         prayerFor: String(formData.get("prayerFor") || "") || null,
+        isPrivate: formData.get("isPrivate") === "on",
         worshipEntries: { create: (await readWorshipEntries(formData)).map((entry) => ({ key: entry.key, song: { connect: { id: entry.songId } } })) },
       },
     });
@@ -165,7 +164,7 @@ export default async function SpiritualPage() {
       <SpiritualLogs
         todayKey={todayKey}
         songs={worshipSongs}
-        devotions={myDevotions.map((entry) => ({ ...entry, date: entry.date.toISOString() }))}
+        devotions={devotions.map((entry) => ({ ...entry, date: entry.date.toISOString() }))}
         altars={altars.map((entry) => ({ ...entry, date: entry.date.toISOString() }))}
         addDevotion={addDevotion}
         addAltar={addAltar}

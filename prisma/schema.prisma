@@ -172,6 +172,7 @@ model Devotion {
   prayer    String?
   actionToDo String   @default("")
   mood      String? // mood label from low to excited
+  isPrivate Boolean  @default(false)
   worshipEntries WorshipEntry[]
   createdAt DateTime @default(now())
 
@@ -189,6 +190,7 @@ model FamilyAltar {
   insight   String   @default("")
   actionToDo String  @default("")
   prayerFor String? // prayer points
+  isPrivate Boolean @default(false)
   worshipEntries WorshipEntry[]
   createdAt DateTime @default(now())
 
@@ -424,6 +426,8 @@ model Vision {
   driveUrl    String?
   /// JSON array of cached Drive image ids — refreshed by /api/vision/refresh.
   cachedImageIds String  @default("[]")
+  /// Small compressed image stored with the shared vision board item.
+  boardImageData String? @db.Text
   pinned      Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

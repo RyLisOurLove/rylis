@@ -2,18 +2,19 @@
 
 import { useState } from "react";
 import WorshipPicker, { type WorshipSelection, type WorshipSong } from "./WorshipPicker";
+import ReflectionActions, { type ReflectionField } from "./ReflectionActions";
 
-type Devotion = { id: string; date: string; passage: string; mood: string | null; insight: string; prayer: string | null; actionToDo: string; worshipEntries: { key: string; song: { title: string } }[] };
-type FamilyAltar = { id: string; date: string; passage: string; topic: string; notes: string; insight: string; prayerFor: string | null; actionToDo: string; ledBy: { name: string; emoji: string }; worshipEntries: { key: string; song: { title: string } }[] };
+type Devotion = { id: string; date: string; passage: string; mood: string | null; insight: string; prayer: string | null; actionToDo: string; isPrivate: boolean; user: { name: string; emoji: string }; worshipEntries: { key: string; song: { title: string } }[] };
+type FamilyAltar = { id: string; date: string; passage: string; topic: string; notes: string; insight: string; prayerFor: string | null; actionToDo: string; isPrivate: boolean; ledBy: { name: string; emoji: string }; worshipEntries: { key: string; song: { title: string } }[] };
 type ServerAction = (formData: FormData) => Promise<void>;
 
 const FIELDS = [
-  { id: "insight", label: "Insight", emoji: "✍️", placeholder: "What stood out to you?" },
-  { id: "prayer", label: "Prayer", emoji: "🙏", placeholder: "Prayer (optional)" },
-  { id: "actionToDo", label: "Action to do", emoji: "✓", placeholder: "One response to carry into today" },
-  { id: "worship", label: "Worship", emoji: "🎵", placeholder: "" },
+  { id: "insight", placeholder: "What stood out to you?" },
+  { id: "prayer", placeholder: "Prayer (optional)" },
+  { id: "action", placeholder: "One response to carry into today" },
+  { id: "worship", placeholder: "" },
 ] as const;
-type FieldId = typeof FIELDS[number]["id"];
+type FieldId = ReflectionField;
 const MOODS = [
   { emoji: "😞", label: "Very low" },
   { emoji: "😕", label: "Low" },
@@ -24,12 +25,6 @@ const MOODS = [
 
 function dateLabel(date: string) {
   return new Date(date).toLocaleDateString("en-US", { timeZone: "Asia/Jakarta", month: "short", day: "numeric", year: "numeric" });
-}
-
-function DetailTabs({ active, onSelect }: { active: FieldId | null; onSelect: (id: FieldId | null) => void }) {
-  return <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
-    {FIELDS.map((field) => <button key={field.id} type="button" aria-expanded={active === field.id} onClick={() => onSelect(active === field.id ? null : field.id)} className={`rounded-full border px-2.5 py-1 text-xs ${active === field.id ? "border-brand-300 bg-brand-50 text-brand-800" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{field.emoji} {field.label}</button>)}
-  </div>;
 }
 
 export default function SpiritualLogs({ todayKey, songs, devotions, altars, addDevotion, addAltar }: {
@@ -43,9 +38,11 @@ export default function SpiritualLogs({ todayKey, songs, devotions, altars, addD
   const [tab, setTab] = useState<"devotion" | "altar">("devotion");
   const [devotionField, setDevotionField] = useState<FieldId | null>(null);
   const [altarField, setAltarField] = useState<FieldId | null>(null);
-  const [devotionValues, setDevotionValues] = useState({ insight: "", prayer: "", actionToDo: "" });
-  const [altarValues, setAltarValues] = useState({ insight: "", prayer: "", actionToDo: "" });
+  const [devotionValues, setDevotionValues] = useState({ insight: "", prayer: "", action: "" });
+  const [altarValues, setAltarValues] = useState({ insight: "", prayer: "", action: "" });
   const [mood, setMood] = useState("");
+  const [devotionPrivate, setDevotionPrivate] = useState(false);
+  const [altarPrivate, setAltarPrivate] = useState(false);
   const [devotionWorship, setDevotionWorship] = useState<WorshipSelection[]>([]);
   const [altarWorship, setAltarWorship] = useState<WorshipSelection[]>([]);
 
@@ -69,18 +66,20 @@ export default function SpiritualLogs({ todayKey, songs, devotions, altars, addD
         </div>
         <input type="hidden" name="insight" value={devotionValues.insight} />
         <input type="hidden" name="prayer" value={devotionValues.prayer} />
-        <input type="hidden" name="actionToDo" value={devotionValues.actionToDo} />
+        <input type="hidden" name="actionToDo" value={devotionValues.action} />
         <input type="hidden" name="worshipEntries" value={JSON.stringify(devotionWorship.filter((entry) => entry.songId))} />
-        <DetailTabs active={devotionField} onSelect={setDevotionField} />
+        <input type="hidden" name="isPrivate" value={devotionPrivate ? "on" : ""} />
+        <ReflectionActions active={devotionField} onSelect={setDevotionField} onSave={() => document.getElementById("devotion-submit")?.click()} saveLabel="Save devotion" />
         {devotionField && <div className="pt-1">
-          {devotionField === "worship" ? <WorshipPicker songs={songs} value={devotionWorship} onChange={setDevotionWorship} /> : <textarea rows={devotionField === "actionToDo" ? 2 : 3} value={devotionValues[devotionField]} onChange={(event) => setDevotionValues((values) => ({ ...values, [devotionField]: event.target.value }))} className="input" placeholder={FIELDS.find((field) => field.id === devotionField)?.placeholder} />}
+          {devotionField === "worship" ? <WorshipPicker songs={songs} value={devotionWorship} onChange={setDevotionWorship} /> : <textarea rows={devotionField === "action" ? 2 : 3} value={devotionValues[devotionField]} onChange={(event) => setDevotionValues((values) => ({ ...values, [devotionField]: event.target.value }))} className="input" placeholder={FIELDS.find((field) => field.id === devotionField)?.placeholder} />}
         </div>}
-        <button className="btn-primary">Save devotion</button>
+        {devotionField && devotionField !== "worship" && <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={devotionPrivate} onChange={(event) => setDevotionPrivate(event.target.checked)} /> Private · only me</label>}
+        <button id="devotion-submit" className="hidden">Save devotion</button>
       </form>
       <div className="border-t border-slate-100 pt-3">
         <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Recent daily devotions</h3>
         {devotions.length === 0 ? <p className="text-xs text-slate-500">No entries yet.</p> : <ul className="divide-y divide-slate-100">{devotions.map((entry) => <li key={entry.id} className="py-2 text-sm">
-          <div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{entry.passage}{entry.mood && <span className="ml-2 text-xs text-slate-500">{entry.mood}</span>}</span><span className="shrink-0 text-xs text-slate-500">{dateLabel(entry.date)}</span></div>
+          <div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{entry.user.emoji} {entry.user.name} · {entry.passage}{entry.mood && <span className="ml-2 text-xs text-slate-500">{entry.mood}</span>}{entry.isPrivate && <span className="ml-1 text-xs text-slate-400">Private</span>}</span><span className="shrink-0 text-xs text-slate-500">{dateLabel(entry.date)}</span></div>
           {entry.insight && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-600">{entry.insight}</p>}
           {entry.prayer && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-600">🙏 {entry.prayer}</p>}
           {entry.actionToDo && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-600">✓ {entry.actionToDo}</p>}
@@ -96,13 +95,15 @@ export default function SpiritualLogs({ todayKey, songs, devotions, altars, addD
         </div>
         <input type="hidden" name="insight" value={altarValues.insight} />
         <input type="hidden" name="prayerFor" value={altarValues.prayer} />
-        <input type="hidden" name="actionToDo" value={altarValues.actionToDo} />
+        <input type="hidden" name="actionToDo" value={altarValues.action} />
         <input type="hidden" name="worshipEntries" value={JSON.stringify(altarWorship.filter((entry) => entry.songId))} />
-        <DetailTabs active={altarField} onSelect={setAltarField} />
+        <input type="hidden" name="isPrivate" value={altarPrivate ? "on" : ""} />
+        <ReflectionActions active={altarField} onSelect={setAltarField} onSave={() => document.getElementById("altar-submit")?.click()} saveLabel="Save altar" />
         {altarField && <div className="pt-1">
-          {altarField === "worship" ? <WorshipPicker songs={songs} value={altarWorship} onChange={setAltarWorship} /> : <textarea rows={altarField === "actionToDo" ? 2 : 3} value={altarValues[altarField]} onChange={(event) => setAltarValues((values) => ({ ...values, [altarField]: event.target.value }))} className="input" placeholder={FIELDS.find((field) => field.id === altarField)?.placeholder} />}
+          {altarField === "worship" ? <WorshipPicker songs={songs} value={altarWorship} onChange={setAltarWorship} /> : <textarea rows={altarField === "action" ? 2 : 3} value={altarValues[altarField]} onChange={(event) => setAltarValues((values) => ({ ...values, [altarField]: event.target.value }))} className="input" placeholder={FIELDS.find((field) => field.id === altarField)?.placeholder} />}
         </div>}
-        <button className="btn-primary">Save family altar</button>
+        {altarField && altarField !== "worship" && <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={altarPrivate} onChange={(event) => setAltarPrivate(event.target.checked)} /> Private · only me</label>}
+        <button id="altar-submit" className="hidden">Save family altar</button>
       </form>
       <div className="border-t border-slate-100 pt-3">
         <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Recent family altars</h3>

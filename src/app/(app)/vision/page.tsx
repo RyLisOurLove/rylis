@@ -22,6 +22,8 @@ export default async function VisionPage({
     "use server";
     await requireSession();
     const driveUrl = String(formData.get("driveUrl") || "") || null;
+    const boardImageData = String(formData.get("boardImageData") || "") || null;
+    if (boardImageData && (!boardImageData.startsWith("data:image/webp;base64,") || boardImageData.length > 700_000)) throw new Error("Invalid vision image.");
     let cachedImageIds = "[]";
 
     // If user gave a Drive folder URL and the API key is configured, pre-cache
@@ -49,10 +51,27 @@ export default async function VisionPage({
         category: String(formData.get("category") || "life"),
         driveUrl,
         cachedImageIds,
+        boardImageData,
         pinned: formData.get("pinned") === "on",
       },
     });
     revalidatePath("/vision");
+  }
+
+  async function updateVision(formData: FormData) {
+    "use server";
+    await requireSession();
+    const id = String(formData.get("id") || "");
+    const imageData = String(formData.get("boardImageData") || "");
+    if (imageData && (!imageData.startsWith("data:image/webp;base64,") || imageData.length > 700_000)) throw new Error("Invalid vision image.");
+    await prisma.vision.update({ where: { id }, data: {
+      title: String(formData.get("title") || "").trim(),
+      description: String(formData.get("description") || ""),
+      ...(imageData ? { boardImageData: imageData } : {}),
+      ...(formData.get("removeBoardImage") === "on" ? { boardImageData: null } : {}),
+    } });
+    revalidatePath("/vision");
+    revalidatePath("/today");
   }
 
   async function refreshVision(formData: FormData) {
@@ -127,6 +146,7 @@ export default async function VisionPage({
     id: v.id,
     title: v.title,
     description: v.description,
+    boardImageData: v.boardImageData,
     category: v.category,
     driveUrl: v.driveUrl,
     pinned: v.pinned,
@@ -154,7 +174,7 @@ export default async function VisionPage({
           done: w.done,
         }))}
         actions={{
-          addVision, refreshVision, delVision, togglePin,
+          addVision, updateVision, refreshVision, delVision, togglePin,
           addWish, toggleWish, delWish,
         }}
       />
